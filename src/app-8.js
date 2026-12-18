@@ -146,8 +146,8 @@
     const { totalExpense, transfers } = computeBalances();
     const active = state.members.filter(m => !m.left_at);
     const splitOn = trip.split_enabled !== false;
-    const plans = state.itinerary.filter(i => !i.is_idea);
-    const ideas = state.itinerary.length - plans.length;
+    const plans = state.itinerary.filter(i => !i.is_idea && !i._stay);
+    const ideas = state.itinerary.filter(i => i.is_idea).length;
     const nowNext = typeof window.tbNowNextHtml === 'function' ? window.tbNowNextHtml(trip) : '';
     const owner = isTripOwner(trip);
     const phase = tripPhase(trip);

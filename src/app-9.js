@@ -183,7 +183,7 @@
         ${i.notes ? `<div class="it-notes">${esc(i.notes)}</div>` : ''}
       </div>
       <div class="it-right">
-        ${canWrite ? `<button type="button" class="it-check ${i.done ? 'on' : ''}" title="${i.done ? 'ยกเลิกทำแล้ว' : 'ทำแล้ว'}" onclick="window.TripApp.toggleDone('${i.id}')">${i.done ? '✓' : ''}</button>
+        ${i._stay ? `<button type="button" class="btn btn-glass btn-sm" onclick="window.TripApp.openStay('${i._stay}')">🏨 ดูที่พัก</button>` : canWrite ? `<button type="button" class="it-check ${i.done ? 'on' : ''}" title="${i.done ? 'ยกเลิกทำแล้ว' : 'ทำแล้ว'}" onclick="window.TripApp.toggleDone('${i.id}')">${i.done ? '✓' : ''}</button>
         <div class="tb-dd">
           <button type="button" class="btn btn-glass btn-sm ov-more-btn" data-menu-toggle onclick="window.TripApp.itMenu('${i.id}')" title="ตัวเลือก">⋯</button>
           <div class="tb-menu" id="itm-${i.id}">
