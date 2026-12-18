@@ -94,6 +94,20 @@
     .treat-box { display:flex; gap:10px; align-items:center; padding:10px 12px; border-radius:14px; background: rgba(236,72,153,.07); border:1px dashed rgba(236,72,153,.35); cursor:pointer; }
     body.no-split [data-tab="split"] { display:none !important; }
     .it9-when input { min-width: 0; }
+    .sp-seg { display:flex; gap:4px; padding:4px; border-radius:14px; background:rgba(99,102,241,.08); margin-bottom:10px; }
+    .sp-seg button { flex:1; border:none; background:transparent; padding:9px 6px; border-radius:11px; font-family:inherit; font-size:.86rem; font-weight:600; color:var(--text-secondary); cursor:pointer; }
+    .sp-seg button.on { background:#fff; color:var(--accent-primary); box-shadow:0 2px 8px rgba(31,38,135,.12); }
+    .sp-list { display:flex; flex-direction:column; gap:6px; }
+    .sp-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 8px 6px 10px; border-radius:12px; border:1.5px solid rgba(99,102,241,.12); background:rgba(255,255,255,.55); }
+    .sp-row.on { border-color: rgba(99,102,241,.4); background:#fff; }
+    .sp-who { display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600; flex:1; min-width:0; }
+    .sp-who input { width:18px; height:18px; accent-color: var(--accent-primary); }
+    .sp-amt { max-width:130px; text-align:right; padding:7px 10px !important; }
+    .sp-share { font-weight:700; color: var(--accent-primary); padding-right:6px; }
+    .sp-foot { margin-top:8px; display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+    .sp-note { font-size:.86rem; padding:8px 12px; border-radius:12px; background:rgba(99,102,241,.07); width:100%; box-sizing:border-box; }
+    .sp-note.ok { background:rgba(16,185,129,.12); color:#047857; }
+    .sp-note.warn { background:rgba(245,158,11,.14); color:#92400e; }
     .bill-pick { display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex:1; }
     .it-main { position: relative; z-index: 5; }
     .nn-row a.btn, .it-chip { text-decoration: none; }
@@ -555,23 +569,148 @@
     if (!on) {
       splitFields.forEach(f => { f.style.display = 'none'; });
       if (payerField) { const lb = payerField.querySelector('label'); if (lb) lb.textContent = 'คนจ่าย'; }
-    } else {
-      const box = document.createElement('div');
-      box.className = 'field form-full';
-      box.innerHTML = `<label class="treat-box"><input type="checkbox" id="exp-treat" ${exp?.is_treat ? 'checked' : ''} />
-        <span><strong>🎁 เจ้าภาพ / จ่ายเอง ไม่หาร</strong><br><span class="hint">บันทึกไว้ดูย้อนหลัง แต่ไม่นำไปคิดว่าใครต้องโอนให้ใคร</span></span></label>`;
-      if (payerField) form.insertBefore(box, payerField); else form.prepend(box);
-      const sync = () => {
-        const t = $('#exp-treat').checked;
-        splitFields.forEach(f => { f.style.display = t ? 'none' : ''; });
-        if (payerField) { const lb = payerField.querySelector('label'); if (lb) lb.textContent = t ? 'เจ้าภาพ' : 'คนจ่ายเงิน'; }
-      };
-      $('#exp-treat').onchange = sync; sync();
+      const orig0 = form.onsubmit;
+      form.onsubmit = (e) => withExtra('trip_expenses', { is_treat: true }, () => orig0.call(form, e));
+      return;
     }
+
+    // ---------- ส่วน "แบ่งจ่ายยังไง" แบบใหม่ (รวมการเลือกคนและยอดไว้ที่เดียว) ----------
+    splitFields.forEach(f => { f.style.display = 'none'; });
+    const baseCur = currentTrip()?.base_currency || 'THB';
+    const ids = $$('#split-member-checks input[type="checkbox"]').map(cb => cb.value);
+    const people = ids.map(id => state.members.find(m => m.id === id)).filter(Boolean);
+    let mode = exp?.is_treat ? 'host' : (exp && exp.split_type === 'custom' ? 'amount' : 'equal');
+    const sel = new Set(exp && exp.split_type === 'custom' ? Object.keys(exp.split_amounts || {})
+      : (exp && Array.isArray(exp.split_members) && exp.split_members.length ? exp.split_members : ids));
+    const amts = {};
+    if (exp && exp.split_type === 'custom') Object.entries(exp.split_amounts || {}).forEach(([k, v]) => { amts[k] = Number(v) || 0; });
+
+    const box = document.createElement('div');
+    box.className = 'field form-full';
+    box.id = 'sp-box';
+    box.innerHTML = `
+      <label>แบ่งจ่ายยังไง</label>
+      <div class="sp-seg" role="tablist">
+        <button type="button" data-m="equal">หารเท่ากัน</button>
+        <button type="button" data-m="amount">ระบุยอดเอง</button>
+        <button type="button" data-m="host">🎁 เจ้าภาพ</button>
+      </div>
+      <div class="sp-list" id="sp-list"></div>
+      <div class="sp-foot" id="sp-foot"></div>
+      <input type="checkbox" id="exp-treat" style="display:none;" />`;
+    if (payerField && payerField.nextSibling) form.insertBefore(box, payerField.nextSibling); else form.appendChild(box);
+
+    const r2 = (n) => Math.round(n * 100) / 100;
+    const billBase = () => {
+      const a = Number(form.elements.amount?.value || 0);
+      const cur = $('#exp-currency')?.value || baseCur;
+      const rate = cur === baseCur ? 1 : Number($('#exp-rate')?.value || 1);
+      return r2(a * rate);
+    };
+    const payerName = () => state.members.find(m => m.id === paid?.value)?.name || 'คนจ่าย';
+
+    function draw() {
+      $$('#sp-box .sp-seg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+      $('#exp-treat').checked = mode === 'host';
+      if (payerField) { const lb = payerField.querySelector('label'); if (lb) lb.textContent = mode === 'host' ? 'ใครเป็นเจ้าภาพ' : 'ใครจ่าย'; }
+      const list = $('#sp-list');
+      if (mode === 'host') {
+        list.innerHTML = '';
+        $('#sp-foot').innerHTML = `<div class="sp-note">🎁 <strong>${esc(payerName())}</strong> เป็นเจ้าภาพบิลนี้ บันทึกไว้ดูย้อนหลัง แต่ไม่นำไปคิดว่าใครต้องโอนให้ใคร</div>`;
+        return;
+      }
+      list.innerHTML = people.map(m => `
+        <div class="sp-row ${sel.has(m.id) ? 'on' : ''}">
+          <label class="sp-who"><input type="checkbox" data-mid="${m.id}" ${sel.has(m.id) ? 'checked' : ''} /> <span>${esc(m.name)}</span></label>
+          ${mode === 'amount'
+            ? `<input class="input sp-amt" type="number" inputmode="decimal" step="0.01" min="0" data-mid="${m.id}" value="${amts[m.id] ? amts[m.id] : ''}" placeholder="0" />`
+            : `<span class="sp-share" data-mid="${m.id}"></span>`}
+        </div>`).join('');
+      $$('#sp-list input[type="checkbox"]').forEach(cb => {
+        cb.onchange = () => {
+          if (cb.checked) sel.add(cb.dataset.mid); else { sel.delete(cb.dataset.mid); delete amts[cb.dataset.mid]; const a = $(`#sp-list .sp-amt[data-mid="${cb.dataset.mid}"]`); if (a) a.value = ''; }
+          cb.closest('.sp-row').classList.toggle('on', cb.checked);
+          foot();
+        };
+      });
+      $$('#sp-list .sp-amt').forEach(inp => {
+        inp.oninput = () => {
+          const v = Number(inp.value || 0);
+          const id = inp.dataset.mid;
+          if (v > 0) { amts[id] = v; sel.add(id); } else delete amts[id];
+          const cb = $(`#sp-list input[type="checkbox"][data-mid="${id}"]`);
+          if (cb) { cb.checked = sel.has(id); cb.closest('.sp-row').classList.toggle('on', cb.checked); }
+          foot();
+        };
+      });
+      foot();
+    }
+
+    function foot() {
+      const total = billBase();
+      const f = $('#sp-foot');
+      if (mode === 'equal') {
+        const n = sel.size;
+        const each = n ? total / n : 0;
+        $$('#sp-list .sp-share').forEach(s => { s.textContent = sel.has(s.dataset.mid) ? fmtMoney(each) : '—'; });
+        f.innerHTML = n ? `<div class="sp-note">หาร <strong>${n}</strong> คน • คนละ <strong>${fmtMoney(each)}</strong></div>`
+          : '<div class="sp-note warn">ติ๊กเลือกคนที่ร่วมหารอย่างน้อย 1 คน</div>';
+        return;
+      }
+      const sum = r2(Object.entries(amts).filter(([k]) => sel.has(k)).reduce((s, [, v]) => s + v, 0));
+      const left = r2(total - sum);
+      const blanks = [...sel].filter(id => !(amts[id] > 0));
+      f.innerHTML = `<div class="sp-note ${Math.abs(left) < 0.01 ? 'ok' : 'warn'}">
+          รวม <strong>${fmtMoney(sum)}</strong> จากยอดบิล <strong>${fmtMoney(total)}</strong>
+          ${Math.abs(left) < 0.01 ? ' ✓ ครบพอดี' : left > 0 ? ` • ยังขาด <strong>${fmtMoney(left)}</strong>` : ` • เกิน <strong>${fmtMoney(-left)}</strong>`}
+        </div>
+        ${left > 0.009 && blanks.length ? `<button type="button" class="btn btn-glass btn-sm" id="sp-fill">แบ่งที่เหลือให้คนที่ยังไม่ใส่ยอด (${blanks.length} คน)</button>` : ''}`;
+      const fill = $('#sp-fill');
+      if (fill) fill.onclick = () => {
+        let acc = 0;
+        blanks.forEach((id, i) => {
+          const v = i === blanks.length - 1 ? r2(left - acc) : r2(left / blanks.length);
+          amts[id] = v; acc = r2(acc + v);
+          const inp = $(`#sp-list .sp-amt[data-mid="${id}"]`); if (inp) inp.value = v;
+        });
+        foot();
+      };
+    }
+
+    $$('#sp-box .sp-seg button').forEach(b => {
+      b.onclick = () => {
+        const m = b.dataset.m;
+        if (m === 'amount' && mode !== 'amount' && !Object.keys(amts).length) {
+          // เริ่มจากยอดหารเท่ากันของคนที่ติ๊กไว้ แล้วค่อยแก้
+          const n = sel.size, total = billBase();
+          if (n && total > 0) { let acc = 0; [...sel].forEach((id, i) => { const v = i === n - 1 ? r2(total - acc) : r2(total / n); amts[id] = v; acc = r2(acc + v); }); }
+        }
+        mode = m; draw();
+      };
+    });
+    form.elements.amount?.addEventListener('input', foot);
+    $('#exp-rate')?.addEventListener('input', foot);
+    $('#exp-currency')?.addEventListener('change', () => setTimeout(foot, 50));
+    paid?.addEventListener('change', () => { if (mode === 'host') draw(); });
+    draw();
+
     const orig = form.onsubmit;
     form.onsubmit = (e) => {
-      const treat = !on || !!$('#exp-treat')?.checked;
-      return withExtra('trip_expenses', { is_treat: treat }, () => orig.call(form, e));
+      // ส่งค่าจากหน้าใหม่กลับไปที่ช่องเดิมที่ระบบใช้บันทึก
+      const modeSel = $('#split-mode');
+      const origChecks = $$('#split-member-checks input[type="checkbox"]');
+      if (mode === 'host') {
+        origChecks.forEach(cb => { cb.checked = true; });
+        if (modeSel) modeSel.value = 'equal';
+      } else if (mode === 'equal') {
+        if (!sel.size) { e.preventDefault(); return toast('ติ๊กเลือกคนที่ร่วมหารอย่างน้อย 1 คน'); }
+        origChecks.forEach(cb => { cb.checked = sel.has(cb.value); });
+        if (modeSel) modeSel.value = 'equal';
+      } else {
+        if (modeSel) modeSel.value = 'amount';
+        $$('#split-custom input[data-mid]').forEach(inp => { const id = inp.dataset.mid; inp.value = sel.has(id) && amts[id] > 0 ? amts[id] : ''; });
+      }
+      return withExtra('trip_expenses', { is_treat: mode === 'host' }, () => orig.call(form, e));
     };
   };
   window.TripApp.openExpenseModal = window.openExpenseModal;
