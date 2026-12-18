@@ -995,3 +995,90 @@ html, body {
     justify-content: flex-end;
   }
 }
+
+/* ===== v8: แถบด้านบนแบบโล่ง + หน้าภาพรวมใหม่ ===== */
+.topbar.tb-v8 { flex-wrap: nowrap; padding: 10px 14px 10px 10px; position: relative; z-index: 60; }
+.tb-v8 .trip-switcher-wrap { gap: 10px; }
+.tb-v8 .trip-select-btn { gap: 12px; padding: 6px 14px 6px 8px; border-radius: 20px; min-width: 0; text-align: left; }
+.tb-v8 #current-trip-icon { width: 40px !important; height: 40px !important; border-radius: 14px; background: rgba(99,102,241,.1); display: inline-grid !important; place-items: center; flex-shrink: 0; }
+.tb-v8 #current-trip-icon svg { width: 24px; height: 24px; }
+.tb-trip-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tb-v8 #current-trip-name { font-size: 1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 340px; line-height: 1.25; }
+.tb-trip-sub { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.tb-v8 .trip-code-badge { font-size: .68rem; padding: 2px 8px; }
+.tb-v8 #current-trip-status { font-size: .68rem; padding: 2px 8px; }
+.tb-v8 .live-pill { padding: 2px 8px; font-size: .68rem; border: none; gap: 5px; }
+.tb-v8 .live-dot { width: 7px; height: 7px; }
+.tb-chev { color: var(--text-muted); display: inline-flex; flex-shrink: 0; }
+.tb-v8 .topbar-actions { flex-wrap: nowrap; flex-shrink: 0; }
+.tb-v8 #btn-share-trip, .tb-v8 #btn-new-trip-top { white-space: nowrap; }
+
+.tb-user { position: relative; }
+.tb-user-btn { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; border: 1.5px solid var(--glass-border); background: rgba(255,255,255,.6); cursor: pointer; font-family: inherit; font-weight: 600; font-size: .86rem; color: var(--text-primary); }
+.tb-user-btn:hover { background: rgba(255,255,255,.9); }
+.tb-user-avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff; font-size: .85rem; font-weight: 700; }
+.tb-user-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tb-dd { position: relative; display: inline-flex; }
+.tb-menu { display: none !important; position: absolute; top: calc(100% + 8px); right: 0; z-index: 1200; min-width: 220px; flex-direction: column; gap: 2px; padding: 8px; border-radius: 18px; background: rgba(255,255,255,.97); border: 1px solid rgba(99,102,241,.15); box-shadow: 0 16px 40px rgba(31,38,135,.18); }
+.tb-menu.open { display: flex !important; }
+.tb-menu-head { padding: 6px 10px 10px; border-bottom: 1px solid rgba(99,102,241,.12); margin-bottom: 4px; }
+.tb-menu-title { font-weight: 700; }
+.tb-menu-sub { font-size: .78rem; color: var(--text-muted); }
+#user-pill #user-email-label { display: none; }
+#user-pill .btn, .tb-menu-item { display: flex !important; width: 100%; justify-content: flex-start; padding: 9px 12px !important; border-radius: 12px; background: transparent !important; color: var(--text-primary) !important; border: none !important; box-shadow: none !important; font-family: inherit; font-size: .88rem; font-weight: 500; cursor: pointer; text-align: left; transform: none !important; }
+#user-pill .btn:hover, .tb-menu-item:hover { background: rgba(99,102,241,.08) !important; }
+#user-pill #btn-logout, .tb-menu-item.danger { color: #e11d48 !important; border-top: 1px solid rgba(99,102,241,.12) !important; border-radius: 0 0 12px 12px; margin-top: 4px; }
+
+/* ภาพรวมทริป */
+.ov-hero { position: relative; z-index: 20; display: grid; grid-template-columns: 1fr auto; gap: 14px 18px; align-items: center; margin-bottom: 16px; }
+.ov-hero-main { display: flex; gap: 16px; align-items: center; min-width: 0; }
+.ov-hero-icon { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: linear-gradient(135deg, rgba(99,102,241,.16), rgba(236,72,153,.14)); flex-shrink: 0; }
+.ov-hero-icon svg { width: 36px; height: 36px; }
+.ov-hero-text { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ov-hero-title { font-size: 1.45rem; font-weight: 800; line-height: 1.2; }
+.ov-hero-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .88rem; color: var(--text-secondary); }
+.ov-hero-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ov-phase { font-size: .76rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.ov-phase.soon { background: rgba(99,102,241,.13); color: var(--accent-primary); }
+.ov-phase.now { background: rgba(16,185,129,.15); color: #047857; }
+.ov-phase.done { background: rgba(100,116,139,.15); color: #475569; }
+.ov-avatars { display: inline-flex; align-items: center; border: none; background: transparent; padding: 0; cursor: pointer; font-family: inherit; }
+.ov-av { margin-left: -8px; display: inline-flex; }
+.ov-av:first-child { margin-left: 0; }
+.ov-av .avatar { width: 28px; height: 28px; border-width: 2px; }
+.ov-av-more { margin-left: -8px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: .7rem; font-weight: 700; background: #eef2ff; border: 2px solid #fff; }
+.ov-av-count { margin-left: 8px; font-size: .8rem; font-weight: 600; color: var(--text-secondary); }
+.ov-hero-actions { display: flex; gap: 8px; align-items: center; }
+.ov-more-btn { padding: 6px 10px !important; }
+.ov-notes { grid-column: 1 / -1; font-size: .9rem; color: var(--text-secondary); background: rgba(255,255,255,.5); padding: 10px 14px; border-radius: 14px; }
+.ov-kpi { margin-bottom: 16px; }
+.ov-kpi .kpi-card { padding: 12px 16px; }
+.ov-kpi .kpi-icon { width: 40px; height: 40px; border-radius: 13px; }
+.ov-empty { padding: 18px 8px; text-align: center; color: var(--text-muted); font-size: .9rem; }
+.ov-feed { display: flex; flex-direction: column; }
+.ov-feed-row { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: center; padding: 9px 4px; border-bottom: 1px dashed rgba(99,102,241,.14); font-size: .88rem; }
+.ov-feed-row:last-child { border-bottom: none; }
+.ov-feed-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-primary); opacity: .6; }
+.ov-feed-meta { font-size: .76rem; color: var(--text-muted); white-space: nowrap; }
+
+@media (max-width: 1024px) {
+  .tb-v8 #current-trip-name { max-width: 220px; }
+}
+@media (max-width: 680px) {
+  .topbar.tb-v8 { flex-wrap: wrap; }
+  .tb-v8 .trip-switcher-wrap { flex-basis: 100%; }
+  .tb-v8 .trip-select-btn { width: 100%; }
+  .tb-v8 #current-trip-name { max-width: none; }
+  .tb-v8 .topbar-actions { width: 100%; justify-content: flex-end; }
+  .tb-user-name { display: none; }
+  .ov-hero { grid-template-columns: 1fr; }
+  .ov-hero-actions { justify-content: flex-start; }
+  .ov-hero-title { font-size: 1.2rem; }
+  .ov-feed-row { grid-template-columns: 10px 1fr; }
+  .ov-feed-meta { grid-column: 2; }
+  .grid-kpi.ov-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ov-kpi .kpi-card { padding: 10px 12px; gap: 10px; }
+  .ov-kpi .kpi-icon { width: 34px; height: 34px; }
+  .ov-kpi .kpi-value { font-size: 1.15rem; }
+}
