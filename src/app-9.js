@@ -1,5 +1,5 @@
 // TripBuddy part 9/9: ตารางเที่ยวแบบใหม่ (ประเภท, แผนที่, ลิงก์/เลขจอง/ไฟล์แนบ, ติ๊กทำแล้ว, ย้ายวัน, คัดลอก, ไอเดีย, ตอนนี้/ถัดไป)
-// + โหมดไม่หารเงินระดับทริป + บิล "เลี้ยง / จ่ายเอง ไม่หาร"
+// + โหมดไม่หารเงินระดับทริป + บิล "เจ้าภาพ / จ่ายเอง ไม่หาร"
 'use strict';
 
 (function () {
@@ -464,7 +464,7 @@
     }
   });
 
-  // ---------- ยอดหาร: ไม่นับบิลที่ "เลี้ยง" ----------
+  // ---------- ยอดหาร: ไม่นับบิลที่มี "เจ้าภาพ" ----------
   const origCompute = computeBalances;
   window.computeBalances = function () {
     const all = state.expenses;
@@ -522,7 +522,7 @@
   };
   window.TripApp.openTripModal = window.openTripModal;
 
-  // ---------- ฟอร์มรายจ่าย: ปุ่ม "เลี้ยง" และโหมดไม่หาร ----------
+  // ---------- ฟอร์มรายจ่าย: ปุ่ม "เจ้าภาพ" และโหมดไม่หาร ----------
   const prevOpenExpenseModal = window.openExpenseModal;
   window.openExpenseModal = function (expId = null) {
     if (viewer()) return toast('คุณเป็น "ผู้ดูอย่างเดียว" ในทริปนี้ แก้ไขไม่ได้');
@@ -544,12 +544,12 @@
       const box = document.createElement('div');
       box.className = 'field form-full';
       box.innerHTML = `<label class="treat-box"><input type="checkbox" id="exp-treat" ${exp?.is_treat ? 'checked' : ''} />
-        <span><strong>🎁 เลี้ยง / จ่ายเอง ไม่หาร</strong><br><span class="hint">บันทึกไว้ดูย้อนหลัง แต่ไม่นำไปคิดว่าใครต้องโอนให้ใคร</span></span></label>`;
+        <span><strong>🎁 เจ้าภาพ / จ่ายเอง ไม่หาร</strong><br><span class="hint">บันทึกไว้ดูย้อนหลัง แต่ไม่นำไปคิดว่าใครต้องโอนให้ใคร</span></span></label>`;
       if (payerField) form.insertBefore(box, payerField); else form.prepend(box);
       const sync = () => {
         const t = $('#exp-treat').checked;
         splitFields.forEach(f => { f.style.display = t ? 'none' : ''; });
-        if (payerField) { const lb = payerField.querySelector('label'); if (lb) lb.textContent = t ? 'คนเลี้ยง / คนจ่าย' : 'คนจ่ายเงิน'; }
+        if (payerField) { const lb = payerField.querySelector('label'); if (lb) lb.textContent = t ? 'เจ้าภาพ' : 'คนจ่ายเงิน'; }
       };
       $('#exp-treat').onchange = sync; sync();
     }
@@ -600,7 +600,7 @@
             const who = !on
               ? (payer ? `• จ่ายโดย ${esc(payer.name)}` : '')
               : exp.is_treat
-                ? `• <span class="treat-tag">🎁 ${esc(payer?.name || 'มีคน')} เลี้ยง</span>`
+                ? `• <span class="treat-tag">🎁 ${esc(payer?.name || 'มีคน')} เป็นเจ้าภาพ</span>`
                 : `• จ่ายโดย <strong>${esc(payer?.name || 'ไม่ระบุ')}</strong> • หาร ${splitCount} คน`;
             return `
               <div class="list-row">
