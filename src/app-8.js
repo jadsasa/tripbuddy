@@ -145,7 +145,10 @@
   window.renderOverview = function (container, trip) {
     const { totalExpense, transfers } = computeBalances();
     const active = state.members.filter(m => !m.left_at);
-    const perPerson = active.length ? totalExpense / active.length : 0;
+    const splitOn = trip.split_enabled !== false;
+    const plans = state.itinerary.filter(i => !i.is_idea);
+    const ideas = state.itinerary.length - plans.length;
+    const nowNext = typeof window.tbNowNextHtml === 'function' ? window.tbNowNextHtml(trip) : '';
     const owner = isTripOwner(trip);
     const phase = tripPhase(trip);
 
@@ -171,6 +174,7 @@
       menuItem('คัดลอกสรุป', 'window.TripApp.copyTripSummary()'),
       menuItem('พิมพ์ / บันทึก PDF', 'window.TripApp.printTripSummary()'),
       menuItem('ส่งออก CSV (Excel)', 'window.TripApp.exportCsv()'),
+      owner ? menuItem(splitOn ? 'ปิดระบบหารเงินในทริปนี้' : 'เปิดระบบหารเงินในทริปนี้', 'window.TripApp.toggleSplitMode()') : '',
       owner ? menuItem(trip.status === 'archived' ? 'กู้คืนทริป' : 'เก็บเข้าประวัติทริป', `window.TripApp.toggleArchive('${trip.id}')`) : ''
     ].join('');
 
@@ -205,13 +209,14 @@
 
       <div class="grid-kpi ov-kpi">
         <div class="card glass kpi-card"><div class="kpi-icon">${window.iconHtml('wallet')}</div><div><div class="kpi-label">ใช้จ่ายรวม</div><div class="kpi-value">${fmtMoney(totalExpense)}</div></div></div>
-        <div class="card glass kpi-card"><div class="kpi-icon">${window.iconHtml('split')}</div><div><div class="kpi-label">เฉลี่ยต่อคน</div><div class="kpi-value">${fmtMoney(perPerson)}</div></div></div>
-        <div class="card glass kpi-card" style="cursor:pointer;" onclick="window.TripApp.setTab('itinerary')"><div class="kpi-icon">${window.iconHtml('calendar')}</div><div><div class="kpi-label">กิจกรรม</div><div class="kpi-value">${state.itinerary.length}</div></div></div>
+        <div class="card glass kpi-card" style="cursor:pointer;" onclick="window.TripApp.setTab('itinerary')"><div class="kpi-icon">${window.iconHtml('calendar')}</div><div><div class="kpi-label">กิจกรรม</div><div class="kpi-value">${plans.length}</div></div></div>
+        <div class="card glass kpi-card" style="cursor:pointer;" onclick="window.TripApp.showIdeas()"><div class="kpi-icon" style="font-size:1.3rem;">💡</div><div><div class="kpi-label">ไอเดียรอจัด</div><div class="kpi-value">${ideas}</div></div></div>
         <div class="card glass kpi-card" style="cursor:pointer;" onclick="window.TripApp.setTab('expenses')"><div class="kpi-icon">${window.iconHtml('camera')}</div><div><div class="kpi-label">บิล</div><div class="kpi-value">${state.expenses.length}</div></div></div>
       </div>
 
-      <div class="grid-2" style="margin-bottom:16px;">
-        <div class="card glass">
+      ${nowNext}
+      <div class="${splitOn ? 'grid-2' : ''}" style="margin-bottom:16px;">
+        ${splitOn ? `<div class="card glass">
           <div class="section-header">
             <div class="section-title">${window.iconHtml('split')} ยอดที่ต้องเคลียร์</div>
             <button class="btn btn-glass btn-sm" onclick="window.TripApp.setTab('split')">ดูทั้งหมด</button>
@@ -223,7 +228,7 @@
                 <div class="row-left">${renderAvatar(t.from)}<div><div style="font-weight:600;">${esc(t.from.name)} ➜ ${esc(t.to.name)}</div></div></div>
                 <div class="row-right"><strong style="color:var(--accent-primary);">${fmtMoney(t.amount)}</strong></div>
               </div>`).join('')}</div>`}
-        </div>
+        </div>` : ''}
 
         <div class="card glass">
           <div class="section-header">

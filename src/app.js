@@ -1,8 +1,8 @@
 // TripBuddy loader: โหลดสคริปต์ย่อยตามลำดับก่อน DOMContentLoaded + ตั้งค่า PWA
 (function () {
-  var parts = ['app-1.js', 'app-2.js', 'app-3.js', 'app-4.js', 'app-5.js', 'app-6.js', 'app-7.js', 'app-8.js'];
+  var parts = ['app-1.js', 'app-2.js', 'app-3.js', 'app-4.js', 'app-5.js', 'app-6.js', 'app-7.js', 'app-8.js', 'app-9.js'];
   for (var i = 0; i < parts.length; i++) {
-    document.write('<script src="./' + parts[i] + '?v=20261218f"><' + '/script>');
+    document.write('<script src="./' + parts[i] + '?v=20261218g"><' + '/script>');
   }
 
   try {
