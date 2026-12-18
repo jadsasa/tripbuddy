@@ -223,7 +223,7 @@
           : dates.map(d => {
             const n = dayNo(d);
             const doneN = groups[d].filter(i => i.done).length;
-            return `<div class="it-day">
+            return `<div class="it-day" data-day="${esc(d)}">
               <div class="it-day-head">
                 <span class="it-day-badge ${d === today ? 'today' : ''}">${d === today ? 'วันนี้ • ' : ''}${n && n > 0 ? 'วันที่ ' + n + ' • ' : ''}${esc(fmtDate(d))}</span>
                 <span class="it-day-count">${groups[d].length} รายการ${doneN ? ` • ทำแล้ว ${doneN}` : ''}</span>
@@ -761,7 +761,7 @@
                 <div class="row-left">
                   <div class="kpi-icon" style="width:44px;height:44px;background:${esc(cat.color)}22;">${window.iconHtml(cat.icon)}</div>
                   <div style="min-width:0;">
-                    <div style="font-weight:700;font-size:0.98rem;">${esc(exp.title)}</div>
+                    <div style="font-weight:700;font-size:0.98rem;">${esc(exp.title)}${exp._pending ? ' <span class="tag" title="บันทึกตอนไม่มีสัญญาณ รอส่งขึ้นระบบ">⏳ รอส่ง</span>' : ''}</div>
                     <div style="font-size:0.8rem;color:var(--text-secondary);"><span class="tag">${esc(cat.name)}</span> ${who} • ${fmtDate(exp.expense_date)}</div>
                     ${exp.notes ? `<div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">${esc(exp.notes)}</div>` : ''}
                   </div>
@@ -772,7 +772,7 @@
                     <div style="font-weight:700;font-size:1.05rem;color:var(--text-primary);">${fmtMoney(exp.amount_base)}</div>
                     ${exp.currency !== (currentTrip()?.base_currency || 'THB') ? `<div style="font-size:0.74rem;color:var(--text-muted);">${fmtMoney(exp.amount, exp.currency)}</div>` : ''}
                   </div>
-                  ${canWrite && canEditRow(exp) ? `<button class="btn btn-glass btn-sm" onclick="window.TripApp.openExpenseModal('${exp.id}')">แก้ไข</button>
+                  ${canWrite && !exp._pending && canEditRow(exp) ? `<button class="btn btn-glass btn-sm" onclick="window.TripApp.openExpenseModal('${exp.id}')">แก้ไข</button>
                   <button class="btn btn-danger-soft btn-sm" onclick="window.TripApp.deleteExpense('${exp.id}')">ลบ</button>` : ''}
                 </div>
               </div>`;
@@ -785,7 +785,7 @@
   function startupWatchdog(n) {
     setTimeout(async () => {
       const c = $('#tab-content');
-      if (!c || c.innerHTML.trim()) return;
+      if (state.publicView || !c || c.innerHTML.trim()) return;
       if (!isLoggedIn()) { try { renderAuthGate(); } catch (_) { /* ignore */ } return; }
       state.__afterLoginRunning = false;
       try { await runAfterLogin(); } catch (_) { /* ignore */ }
