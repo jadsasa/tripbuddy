@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TripBuddy — วางแผนทริป &amp; หารค่าใช้จ่ายเรียลไทม์</title>
+  <meta name="description" content="แอปวางแผนทริปท่องเที่ยว บันทึกวันเวลาสถานที่กิจกรรม แนบรูปบิลรายจ่าย หารเงินอัตโนมัติ และซิงค์ข้อมูลเรียลไทม์ร่วมกันทุกคนในทริป" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="TripBuddy — วางแผนทริป &amp; หารค่าใช้จ่ายเรียลไทม์" />
+  <meta property="og:description" content="จัดการตารางเที่ยว แนบรูปบิลรายจ่าย หารค่าใช้จ่ายอัตโนมัติ อัปเดตเรียลไทม์ทั้งทีมบนมือถือ แท็บเล็ต และคอมพิวเตอร์" />
+  <meta name="twitter:card" content="summary" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- v2-no-scan -->
+</head>
+<body>
+  <!-- Animated Radial-Gradient Background -->
+  <div class="animated-bg" aria-hidden="true">
+    <div class="bg-orb"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar glass">
+      <div class="brand-box">
+        <div class="brand-logo" id="brand-logo-icon"></div>
+        <div>
+          <div class="brand-title">TripBuddy</div>
+          <div class="brand-sub">ทริป &amp; หารค่าใช้จ่าย Real-time</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="desktop-nav">
+        <button class="nav-btn active" data-tab="overview">
+          <span data-icon="dashboard"></span> ภาพรวมทริป
+        </button>
+        <button class="nav-btn" data-tab="itinerary">
+          <span data-icon="calendar"></span> ตารางเที่ยว &amp; กิจกรรม
+        </button>
+        <button class="nav-btn" data-tab="expenses">
+          <span data-icon="wallet"></span> รายจ่าย &amp; ถ่ายบิล
+        </button>
+        <button class="nav-btn" data-tab="split">
+          <span data-icon="split"></span> คำนวณหารเงิน
+        </button>
+        <button class="nav-btn" data-tab="members">
+          <span data-icon="users"></span> สมาชิกในทริป
+        </button>
+        <button class="nav-btn" data-tab="history">
+          <span data-icon="history"></span> ประวัติการทำรายการ
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-pink" id="btn-quick-bill-side">
+          <span data-icon="camera"></span> ถ่ายบิล / เพิ่มรายจ่าย
+        </button>
+        <button class="btn btn-glass" id="btn-manage-trips-side">
+          <span data-icon="archive"></span> ทริปทั้งหมด &amp; ย้อนหลัง
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main-area">
+      <!-- Top Bar -->
+      <header class="topbar glass">
+        <div class="trip-switcher-wrap">
+          <button class="trip-select-btn" id="btn-open-trip-manager" title="เปลี่ยนทริป / ดูประวัติทริปย้อนหลัง">
+            <span id="current-trip-icon" style="width:26px;height:26px;display:inline-flex;"></span>
+            <span id="current-trip-name">กำลังโหลดทริป...</span>
+            <span class="trip-code-badge" id="current-trip-code">...</span>
+          </button>
+          <span class="tag tag-active" id="current-trip-status">กำลังใช้งาน</span>
+        </div>
+
+                <div class="topbar-actions">
+          <div class="live-pill" id="live-status-pill" title="สถานะการซิงก์ข้อมูลออนไลน์แบบเรียลไทม์">
+            <span class="live-dot"></span>
+            <span id="live-status-text">Live Online</span>
+          </div>
+
+          <div class="actor-select" title="เลือกชื่อของคุณเพื่อบันทึกว่าใครเป็นคนอัปเดต">
+            <span>ฉันคือ:</span>
+            <select id="active-actor-select"></select>
+          </div>
+
+          <div class="user-pill" id="user-pill" style="display:none;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.35);font-size:0.82rem;">
+            <span id="user-email-label" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+            <button class="btn btn-glass btn-sm" id="btn-logout" style="padding:4px 10px;">ออกจากระบบ</button>
+          </div>
+
+          <button class="btn btn-glass btn-sm" id="btn-share-trip">แชร์ทริป</button>
+          <button class="btn btn-primary btn-sm" id="btn-new-trip-top">+ ทริปใหม่</button>
+        </div></header>
+
+      <!-- Dynamic Tab Content -->
+      <section id="tab-content"></section>
+    </main>
+  </div>
+
+  <!-- Mobile / Tablet Bottom Nav -->
+  <nav class="mobile-nav" id="mobile-nav">
+    <button class="mobile-nav-btn active" data-tab="overview">
+      <span data-icon="dashboard"></span><span>ภาพรวม</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="itinerary">
+      <span data-icon="calendar"></span><span>ตาราง</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="expenses">
+      <span data-icon="camera"></span><span>รายจ่าย</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="split">
+      <span data-icon="split"></span><span>หารเงิน</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="members">
+      <span data-icon="users"></span><span>สมาชิก</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="history">
+      <span data-icon="history"></span><span>ประวัติ</span>
+    </button>
+  </nav>
+
+  <!-- Generic Modal Container -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal-box" id="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-title"></h3>
+        <button class="btn btn-glass btn-icon" id="modal-close" aria-label="ปิด">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="./icons.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
