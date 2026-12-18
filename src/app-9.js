@@ -626,4 +626,22 @@
         </div>`}
       </div>`;
   };
+
+  // ---------- กันหน้าว่างตอนเปิดแอป (ถ้าโหลดข้อมูลครั้งแรกไม่สำเร็จ ให้ลองใหม่อัตโนมัติ) ----------
+  function startupWatchdog(n) {
+    setTimeout(async () => {
+      const c = $('#tab-content');
+      if (!c || c.innerHTML.trim()) return;
+      if (!isLoggedIn()) { try { renderAuthGate(); } catch (_) { /* ignore */ } return; }
+      state.__afterLoginRunning = false;
+      try { await runAfterLogin(); } catch (_) { /* ignore */ }
+      if ($('#tab-content').innerHTML.trim()) return;
+      if (n < 2) return startupWatchdog(n + 1);
+      c.innerHTML = `<div class="card glass empty-state" style="max-width:520px;margin:40px auto;">
+        <p style="margin-bottom:12px;">โหลดข้อมูลไม่สำเร็จ อาจเป็นเพราะอินเทอร์เน็ตไม่เสถียร</p>
+        <button class="btn btn-primary" onclick="location.reload()">ลองใหม่</button></div>`;
+    }, n === 0 ? 5000 : 4000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => startupWatchdog(0));
+  else startupWatchdog(0);
 })();
