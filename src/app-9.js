@@ -94,6 +94,7 @@
     .treat-box { display:flex; gap:10px; align-items:center; padding:10px 12px; border-radius:14px; background: rgba(236,72,153,.07); border:1px dashed rgba(236,72,153,.35); cursor:pointer; }
     body.no-split [data-tab="split"] { display:none !important; }
     .it9-when input { min-width: 0; }
+    .bill-pick { display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex:1; }
     .it-main { position: relative; z-index: 5; }
     .nn-row a.btn, .it-chip { text-decoration: none; }
     .it-card .tb-menu { min-width: 190px; }
@@ -531,6 +532,20 @@
     if (!form) return;
     const exp = expId ? state.expenses.find(x => x.id === expId) : null;
     const on = splitOn();
+    // ปุ่มถ่ายรูปบิลด้วยกล้อง + เลือกรูปจากเครื่อง
+    const fileIn = $('#bill-file-input');
+    if (fileIn && !$('#bill-cam-btn')) {
+      fileIn.style.display = 'none';
+      const bar = document.createElement('div');
+      bar.className = 'bill-pick';
+      bar.innerHTML = `<button type="button" class="btn btn-pink btn-sm" id="bill-cam-btn">📷 ถ่ายรูปบิล</button>
+        <button type="button" class="btn btn-glass btn-sm" id="bill-gal-btn">🖼️ เลือกจากเครื่อง</button>
+        <span class="hint" id="bill-pick-name"></span>`;
+      fileIn.parentNode.insertBefore(bar, fileIn);
+      $('#bill-cam-btn').onclick = () => { fileIn.setAttribute('capture', 'environment'); fileIn.click(); };
+      $('#bill-gal-btn').onclick = () => { fileIn.removeAttribute('capture'); fileIn.click(); };
+      fileIn.addEventListener('change', () => { const f = fileIn.files && fileIn.files[0]; $('#bill-pick-name').textContent = f ? '✓ ' + f.name : ''; });
+    }
     const paid = form.querySelector('select[name="paid_by"]');
     const me = myMember();
     if (!exp && paid && me && [...paid.options].some(o => o.value === me.id)) paid.value = me.id;
