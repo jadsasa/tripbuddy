@@ -4,7 +4,7 @@ const html = fs.readFileSync('index.html','utf8').replace(/<script[^>]*src="http
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function scenario(name, cfg, fn) {
-  const dom = new JSDOM(html, { url: 'https://x.test/', runScripts: 'dangerously', pretendToBeVisual: true });
+  const dom = new JSDOM(html, { url: cfg.url || 'https://x.test/', runScripts: 'dangerously', pretendToBeVisual: true });
   const w = dom.window;
   const calls = { rpc: [], ops: [] };
   w.confirm = () => true; w.prompt = () => 'newname';
@@ -44,7 +44,7 @@ async function scenario(name, cfg, fn) {
   w.fetch = cfg.fetch || (async()=>({ok:false}));
   w.supabase = { createClient: () => client };
   w.eval(fs.readFileSync('icons.js','utf8'));
-  for (const f of ['app-1.js','app-2.js','app-3.js','app-4.js']) { const s = w.document.createElement('script'); s.textContent = fs.readFileSync(f,'utf8'); w.document.head.appendChild(s); }
+  for (const f of ['tb-core.js','tb-account.js','tb-trip.js','tb-stays.js']) { const s = w.document.createElement('script'); s.textContent = fs.readFileSync(f,'utf8'); w.document.head.appendChild(s); }
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   await sleep(250);
   let out;
@@ -72,7 +72,7 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     w.TripApp.setTab('members'); await sleep(50);
     const memDel = [...w.document.querySelectorAll('[onclick*="deleteMember"]')].length;
     const actor = w.document.querySelector('#active-actor-select');
-    return { deleteBtns: del, memberDeleteBtns: memDel, actorDisabled: actor.disabled, actorValue: actor.value, pwBtn: !!w.document.querySelector('#btn-change-password'), adminBtnHidden: w.document.querySelector('#btn-admin-users').style.display, tagMine: w.document.body.textContent.includes('บัญชีของฉัน'), exportBtn: t.includes('ส่งออก CSV') };
+    return { deleteBtns: del, memberDeleteBtns: memDel, noActorBox: !actor, actorValue: w.eval('getActor()'), pwBtn: !!w.document.querySelector('#btn-change-password'), adminBtnHidden: w.document.querySelector('#btn-admin-users').style.display, tagMine: w.document.body.textContent.includes('บัญชีของฉัน'), exportBtn: t.includes('ส่งออก CSV') };
   });
   await scenario('owner: sees all buttons', { ...base('member'), tables: { ...base('member').tables, trip_trips:[{...trip, created_by:'U1'}] } }, async (w) => {
     w.TripApp.setTab('expenses'); await sleep(50);
@@ -119,23 +119,24 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     const im = w.document.querySelector('img.bill-thumb');
     return { src: im && im.getAttribute('src'), signedCalls: calls.signed };
   });
-  await scenario('split shares + amount', base('member'), async (w, calls) => {
-    const out = {};
-    for (const mode of ['shares','amount','amount-bad']) {
+  await scenario('split new UI', base('member'), async (w, calls) => {
+    const out = {}; const d = w.document;
+    const run = async (name, setup) => {
       w.TripApp.openExpenseModal(); await sleep(20);
-      const f = w.document.querySelector('#expense-form');
-      f.elements.title.value='t'; f.elements.amount.value='100';
-      const sel = w.document.querySelector('#split-mode'); sel.value = mode.startsWith('amount')?'amount':'shares'; sel.dispatchEvent(new w.Event('change'));
-      const ins = w.document.querySelectorAll('#split-custom input');
-      if (mode==='shares') { ins[0].value='2'; ins[1].value='1'; }
-      else if (mode==='amount') { ins[0].value='70'; ins[1].value='30'; }
-      else { ins[0].value='70'; ins[1].value='20'; }
+      const f = d.querySelector('#expense-form'); f.elements.title.value='t'; f.elements.amount.value='100'; f.elements.amount.dispatchEvent(new w.Event('input'));
+      await setup(f);
       const before = calls.ops.length;
       f.dispatchEvent(new w.Event('submit', {cancelable:true})); await sleep(80);
       const op = calls.ops.slice(before).find(o=>o.table==='trip_expenses');
-      out[mode] = op ? { type: op.payload.split_type, amts: op.payload.split_amounts } : 'blocked:' + [...w.document.querySelectorAll('.toast')].map(x=>x.textContent).slice(-1);
+      out[name] = op ? { type: op.payload.split_type, members: op.payload.split_members, amts: op.payload.split_amounts, treat: op.payload.is_treat } : 'blocked:' + [...d.querySelectorAll('.toast')].map(x=>x.textContent).slice(-1);
       w.TripApp.closeModal();
-    }
+    };
+    await run('equal-one', async () => { const cb = d.querySelector('#sp-list input[data-mid="M1"]'); cb.checked=false; cb.dispatchEvent(new w.Event('change')); out.eqFoot = d.querySelector('#sp-foot').textContent.replace(/\s+/g,' ').trim(); });
+    await run('equal-none', async () => { d.querySelectorAll('#sp-list input[type=checkbox]').forEach(cb=>{cb.checked=false; cb.dispatchEvent(new w.Event('change'));}); });
+    await run('amount', async () => { d.querySelector('.sp-seg [data-m="amount"]').click(); await sleep(5); out.prefill = [...d.querySelectorAll('.sp-amt')].map(i=>i.value); const i=d.querySelectorAll('.sp-amt'); i[0].value='70'; i[0].dispatchEvent(new w.Event('input')); i[1].value='30'; i[1].dispatchEvent(new w.Event('input')); out.amtFoot = d.querySelector('#sp-foot').textContent.replace(/\s+/g,' ').trim(); });
+    await run('amount-fill', async () => { d.querySelector('.sp-seg [data-m="amount"]').click(); await sleep(5); const i=d.querySelectorAll('.sp-amt'); i[0].value='60'; i[0].dispatchEvent(new w.Event('input')); i[1].value=''; i[1].dispatchEvent(new w.Event('input')); d.querySelector('#sp-fill').click(); });
+    await run('amount-bad', async () => { d.querySelector('.sp-seg [data-m="amount"]').click(); await sleep(5); const i=d.querySelectorAll('.sp-amt'); i[0].value='70'; i[0].dispatchEvent(new w.Event('input')); i[1].value='20'; i[1].dispatchEvent(new w.Event('input')); });
+    await run('host', async () => { d.querySelector('.sp-seg [data-m="host"]').click(); out.hostList = d.querySelectorAll('#sp-list .sp-row').length; });
     return out;
   });
   await scenario('exchange rate fetch', { ...base('member'), fetch: async (u)=>({ ok:true, json: async()=>({ rates:{ THB: 0.2234 } }), _u:u }) }, async (w, calls) => {
@@ -155,5 +156,291 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     let copied=''; Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async(t)=>{copied=t;}}});
     await w.TripApp.copyTripSummary(); await sleep(30);
     return { printHasTable: html.includes('<table>') && html.includes('ของเจ้าของ'), copiedHead: copied.split('\n')[0], copiedHasTransfer: copied.includes('->') };
+  });
+
+  const ownerCfg = (extra={}) => { const b = base('member'); return { ...b, tables: { ...b.tables, trip_trips:[{...trip, created_by:'U1'}], trip_memberships:[{trip_id:'T1',user_id:'U1',role:'owner'},{trip_id:'T1',user_id:'U-OWNER',role:'member'},{trip_id:'T1',user_id:'U3',role:'viewer'}], ...(extra.tables||{}) }, rpc: { ...b.rpc, list_pickable_users:{data:[{id:'U5',username:'p',display_name:'พี'}],error:null}, add_users_to_trip:{data:1,error:null}, remove_trip_member:{data:'left',error:null}, ...(extra.rpc||{}) } }; };
+  await scenario('v7 owner members tab', ownerCfg({ tables:{ trip_members:[...members, {id:'M3',trip_id:'T1',name:'Gone',user_id:'U3',left_at:'2026-12-10'}] } }), async (w, calls) => {
+    w.TripApp.setTab('members'); await sleep(80);
+    const d = w.document;
+    const r = { removeBtns: d.querySelectorAll('[onclick*="removeMember"]').length, accessSelects: d.querySelectorAll('.access-select').length, transferBtns: d.querySelectorAll('[onclick*="transferOwner"]').length, addBtn: !!d.querySelector('[onclick*="openMemberModal()"]'), leftSection: d.body.textContent.includes('ออกจากทริปแล้ว (1)'), leaveBtn: d.querySelectorAll('[onclick*="leaveTripNow"]').length };
+    await w.TripApp.removeMember('M1'); await sleep(40);
+    r.removeRpc = calls.rpc.filter(c=>c[0]==='remove_trip_member').length;
+    return r;
+  });
+  await scenario('v7 member sees leave, no manage', base('member'), async (w) => {
+    w.TripApp.setTab('members'); await sleep(80);
+    const d = w.document;
+    return { leaveBtn: d.querySelectorAll('[onclick*="leaveTripNow"]').length, removeBtns: d.querySelectorAll('[onclick*="removeMember"]').length, addBtn: !!d.querySelector('[onclick*="openMemberModal()"]') };
+  });
+  await scenario('v7 viewer read-only', { ...base('member'), tables: { ...base('member').tables, trip_memberships:[{trip_id:'T1',user_id:'U1',role:'viewer'}] } }, async (w) => {
+    await sleep(50); const d = w.document;
+    w.TripApp.openExpenseModal(); await sleep(20);
+    return { bodyClass: d.body.classList.contains('is-viewer'), banner: !!d.querySelector('.viewer-banner'), modalOpen: d.querySelector('#modal-backdrop').classList.contains('open'), toast: [...d.querySelectorAll('.toast')].map(x=>x.textContent).slice(-1) };
+  });
+  await scenario('v7 expense modal hides left members', ownerCfg({ tables:{ trip_members:[...members, {id:'M3',trip_id:'T1',name:'Gone',user_id:null,left_at:'2026-12-10'}] } }), async (w) => {
+    w.TripApp.openExpenseModal(); await sleep(30);
+    const txt = w.document.querySelector('#modal-body').textContent;
+    const stateKeep = w.eval('state.members.length');
+    w.TripApp.closeModal();
+    return { hasGone: txt.includes('Gone'), hasOwner: txt.includes('Owner'), stateMembersRestored: stateKeep };
+  });
+  await scenario('v7 new trip uses picker', ownerCfg(), async (w, calls) => {
+    w.TripApp.openTripModal(); await sleep(60);
+    const d = w.document;
+    const r = { picks: d.querySelectorAll('.trip-pick').length, hiddenType: d.querySelector('input[name="initial_members"]').type };
+    d.querySelector('.trip-pick').checked = true;
+    d.querySelector('#trip-form input[name="name"]').value = 'ทริปใหม่';
+    d.querySelector('#trip-form').dispatchEvent(new w.Event('submit', {cancelable:true})); await sleep(150);
+    r.addCall = calls.rpc.filter(c=>c[0]==='add_users_to_trip').map(c=>[c[1].p_user_ids, c[1].p_access]);
+    r.guestInserts = calls.ops.filter(o=>o.table==='trip_members'&&o.op==='insert').map(o=>o.payload.length);
+    return r;
+  });
+  await scenario('v7 admin bulk + overview', { ...base('admin'), rpc: { ...base('admin').rpc, admin_create_local_user:(a)=> a.p_username==='dup' ? {data:null,error:{message:'username_exists'}} : {data:{username:a.p_username},error:null}, admin_members_overview:{data:[{id:'U1',username:'a',display_name:'A',role:'admin',is_active:true,must_change_password:false,last_sign_in_at:'2026-12-18T00:00:00Z',trips:[{id:'T1',name:'ทริป',access:'owner'}]},{id:'U2',username:'b',display_name:'B',role:'member',is_active:true,must_change_password:true,last_sign_in_at:null,trips:[]}],error:null} } }, async (w, calls) => {
+    await w.TripApp.openUserAdmin(); await sleep(60);
+    const d = w.document; const r = { extraBar: !!d.querySelector('#admin-extra-bar') };
+    w.TripApp.adminBulkCreate(); d.querySelector('#bulk-text').value = 'mint, มินท์\ndup\nbad name\nmint'; d.querySelector('#bulk-run').click(); await sleep(80);
+    const rows = [...d.querySelectorAll('#bulk-result tr')].slice(1).map(tr=>[...tr.children].map(td=>td.textContent));
+    r.rows = rows.map(x=>[x[0], x[2].length, x[3]]);
+    r.createCalls = calls.rpc.filter(c=>c[0]==='admin_create_local_user').map(c=>[c[1].p_username, c[1].p_password.length]);
+    await w.TripApp.adminMembersOverview(); await sleep(40);
+    r.overviewNever = d.querySelector('#ov-list').textContent.includes('ยังไม่เคยล็อกอิน');
+    d.querySelector('#ov-never').checked = true; d.querySelector('#ov-never').dispatchEvent(new w.Event('change'));
+    r.neverOnly = d.querySelectorAll('#ov-list .list-row').length;
+    return r;
+  });
+
+  const today = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
+  const itin = [
+    { id:'I1', trip_id:'T1', day_date: today, time_start:'00:00', time_end:'23:59', activity:'ทำอยู่', location:'วัดภูมินทร์ น่าน', kind:'sight', created_by:'U1', booking_ref:'BK9', link_url:'https://x.test/a', attachments:[{v:'sb:T1/itinerary/a.pdf',name:'ตั๋ว.pdf',type:'pdf'}] },
+    { id:'I2', trip_id:'T1', day_date: today, time_start:'23:59', activity:'ทีหลัง', location:'', kind:'food', created_by:'U1' },
+    { id:'I3', trip_id:'T1', day_date: today, time_start:'08:00', activity:'ไอเดียร้าน', location:'ร้านข้าวซอย', kind:'food', is_idea:true, created_by:'U1' },
+    { id:'I4', trip_id:'T1', day_date: today, time_start:'09:00', activity:'evil', link_url:'javascript:alert(1)', kind:'other', created_by:'U1' }
+  ];
+  const v9 = (extra={}) => { const b = base('member'); return { ...b, tables: { ...b.tables, trip_trips:[{...trip, created_by:'U1', ...(extra.trip||{})}], trip_itinerary: itin, trip_expenses: extra.expenses || expenses } }; };
+  await scenario('v9 itinerary render', v9(), async (w) => {
+    w.TripApp.setTab('itinerary'); await sleep(60);
+    const d = w.document, c = d.querySelector('#tab-content');
+    return { cards: c.querySelectorAll('.it-card').length, ideas: c.querySelectorAll('.it-idea').length, maps: [...c.querySelectorAll('a[href*="google.com/maps"]')].length, refChip: c.textContent.includes('BK9'), att: c.querySelectorAll('[data-att]').length, evilLink: c.innerHTML.includes('javascript:alert'), todayBadge: !!c.querySelector('.it-day-badge.today') };
+  });
+  await scenario('v9 overview now/next + kpi', v9(), async (w) => {
+    w.TripApp.setTab('overview'); await sleep(60);
+    const c = w.document.querySelector('#tab-content');
+    return { now: c.querySelector('.nn-tag.now')?.parentElement.textContent.trim(), next: c.querySelector('.nn-tag.next')?.parentElement.textContent.trim(), avg: c.textContent.includes('เฉลี่ยต่อคน'), ideasKpi: c.textContent.includes('ไอเดียรอจัด'), balances: c.textContent.includes('ยอดที่ต้องเคลียร์') };
+  });
+  await scenario('v9 itinerary modal save', v9(), async (w, calls) => {
+    const d = w.document; const r = {};
+    w.TripApp.openItineraryModal(); await sleep(20);
+    let f = d.querySelector('#it9-form');
+    f.elements.activity.value='กินข้าว'; f.querySelector('input[value="food"]').checked = true; f.elements.location.value='น่าน'; f.elements.link_url.value='ftp://bad';
+    f.dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(40);
+    r.badLinkBlocked = !calls.ops.some(o=>o.table==='trip_itinerary');
+    f.elements.link_url.value='https://ok.test'; f.elements.booking_ref.value='R1';
+    f.dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(80);
+    const op = calls.ops.find(o=>o.table==='trip_itinerary'&&o.op==='insert'); r.insert = op && { kind: op.payload.kind, link: op.payload.link_url, ref: op.payload.booking_ref, idea: op.payload.is_idea, atts: op.payload.attachments };
+    w.TripApp.openItineraryModal(null, true); await sleep(20);
+    f = d.querySelector('#it9-form'); f.elements.activity.value='ไอเดีย';
+    r.whenHidden = d.querySelector('.it9-when').style.display;
+    f.dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(80);
+    const op2 = calls.ops.filter(o=>o.table==='trip_itinerary'&&o.op==='insert')[1]; r.idea = op2 && { idea: op2.payload.is_idea, ts: op2.payload.time_start };
+    await w.TripApp.toggleDone('I2'); await sleep(30);
+    r.doneUpd = calls.ops.filter(o=>o.table==='trip_itinerary'&&o.op==='update').map(o=>o.payload);
+    await w.TripApp.duplicateItinerary('I1'); await sleep(30);
+    const dup = calls.ops.filter(o=>o.table==='trip_itinerary'&&o.op==='insert').slice(-1)[0].payload; r.dup = { ref: dup.booking_ref, atts: dup.attachments.length, act: dup.activity };
+    w.TripApp.scheduleIdea('I3'); await sleep(20);
+    d.querySelector('#mv-form').dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(60);
+    r.sched = calls.ops.filter(o=>o.table==='trip_itinerary'&&o.op==='update').slice(-1)[0].payload.is_idea;
+    return r;
+  });
+  await scenario('v9 treat expense', v9(), async (w, calls) => {
+    const d = w.document;
+    w.TripApp.openExpenseModal(); await sleep(20);
+    const f = d.querySelector('#expense-form'); f.elements.title.value='เลี้ยงข้าว'; f.elements.amount.value='500';
+    d.querySelector('.sp-seg [data-m="host"]').click();
+    const hidden = d.querySelector('#split-member-checks').closest('.field').style.display;
+    f.dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(80);
+    const op = calls.ops.find(o=>o.table==='trip_expenses'&&o.op==='insert');
+    return { splitHidden: hidden, isTreat: op?.payload.is_treat, title: op?.payload.title };
+  });
+  await scenario('v9 balances skip treat', v9({ expenses: [ ...expenses.map(e=>({...e, is_treat: e.id==='E1'})) ] }), async (w) => {
+    const r = w.eval('computeBalances()');
+    return { total: r.totalExpense, transfers: r.transfers.map(t=>t.from.name+'->'+t.to.name+':'+Math.round(t.amount)) };
+  });
+  await scenario('v9 split disabled trip', v9({ trip: { split_enabled: false } }), async (w, calls) => {
+    const d = w.document; await sleep(40);
+    w.TripApp.setTab('overview'); await sleep(40);
+    const r = { noSplitClass: d.body.classList.contains('no-split'), balances: d.querySelector('#tab-content').textContent.includes('ยอดที่ต้องเคลียร์') };
+    w.TripApp.setTab('split'); await sleep(20); r.tabAfterSplit = w.eval('state.activeTab');
+    w.TripApp.openExpenseModal(); await sleep(20);
+    const f = d.querySelector('#expense-form'); r.treatBox = !!d.querySelector('#exp-treat'); r.splitHidden = d.querySelector('#split-member-checks').closest('.field').style.display;
+    f.elements.title.value='x'; f.elements.amount.value='10'; f.dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(80);
+    r.isTreat = calls.ops.find(o=>o.table==='trip_expenses'&&o.op==='insert')?.payload.is_treat;
+    w.TripApp.setTab('expenses'); await sleep(30); r.listTag = d.querySelector('#tab-content').textContent.includes('บันทึกอย่างเดียว');
+    return r;
+  });
+  await scenario('v9 trip modal split toggle', v9(), async (w, calls) => {
+    const d = w.document;
+    w.TripApp.openTripModal('T1'); await sleep(20);
+    d.querySelector('#trip-split-on').checked = false;
+    d.querySelector('#trip-form').dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(80);
+    return calls.ops.filter(o=>o.table==='trip_trips'&&o.op==='update').map(o=>o.payload.split_enabled);
+  });
+
+  await scenario('v9 startup watchdog', v9(), async (w) => {
+    w.document.querySelector('#tab-content').innerHTML = '';
+    await sleep(5600);
+    return { refilled: w.document.querySelector('#tab-content').textContent.length > 20 };
+  });
+
+  const v10 = (extra={}) => { const c = v9(extra); c.tables.trip_checklist = [{id:'C1',trip_id:'T1',title:'เต็นท์',assignee:'M1',done:false,created_by:'U1'},{id:'C2',trip_id:'T1',title:'ที่ชาร์จ',done:true,created_by:'U2'}]; c.rpc = { ...c.rpc, set_trip_share:{data:'a'.repeat(64),error:null}, duplicate_trip:{data:'T9',error:null}, admin_export_all:{data:{trips:[1]},error:null}, get_public_trip:{data:{trip:{name:'ทริปน่าน',destination:'น่าน',start_date:'2026-12-27',end_date:'2026-12-29'},items:[{day_date:'2026-12-27',time_start:'08:00',activity:'วัดภูมินทร์',location:'วัดภูมินทร์',kind:'sight'},{day_date:'2026-12-27',time_start:'12:00',activity:'ข้าวซอย',location:'ร้านข้าวซอย',kind:'food'}]},error:null} }; Object.assign(c, extra.cfg||{}); return c; };
+  await scenario('v10 itinerary: route, checklist', v10(), async (w, calls) => {
+    w.TripApp.setTab('itinerary'); await sleep(80);
+    const d = w.document, r = {};
+    r.route = [...d.querySelectorAll('.it-route')].map(a=>decodeURIComponent(a.href).replace(/.*destination=/,''));
+    r.wxSlots = d.querySelectorAll('.it-wx[data-day]').length;
+    r.ckRows = d.querySelectorAll('.ck-row').length; r.ckHead = d.querySelector('#ck-card .section-title').textContent;
+    d.querySelector('#ck-title').value = 'ถุงนอน'; d.querySelector('#ck-who').value='M2';
+    await w.TripApp.ckAdd(); await sleep(40);
+    r.ins = calls.ops.filter(o=>o.table==='trip_checklist'&&o.op==='insert').map(o=>o.payload);
+    await w.TripApp.ckToggle('C1', true); await sleep(30);
+    r.upd = calls.ops.filter(o=>o.table==='trip_checklist'&&o.op==='update').map(o=>o.payload);
+    w.TripApp.setTab('overview'); await sleep(40);
+    r.chip = d.querySelector('.ck-chip')?.textContent;
+    r.menu = [...d.querySelectorAll('#ov-menu .tb-menu-item')].map(b=>b.textContent.trim()).slice(0,3);
+    return r;
+  });
+  await scenario('v10 share + duplicate', v10(), async (w, calls) => {
+    const d = w.document, r = {};
+    w.TripApp.openShareView(); await sleep(20);
+    r.hasCreate = !!d.querySelector('#sv-on'); d.querySelector('#sv-on').click(); await sleep(60);
+    r.url = d.querySelector('#sv-url')?.value;
+    w.TripApp.openDuplicateTrip(); await sleep(20);
+    d.querySelector('#dup-form').elements.start.value='2027-03-01';
+    d.querySelector('#dup-form').dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(80);
+    r.rpcs = calls.rpc.filter(c=>['set_trip_share','duplicate_trip'].includes(c[0])).map(c=>c[0]+JSON.stringify(c[1]));
+    return r;
+  });
+  await scenario('v10 admin backup', { ...v10(), ...{ } , tables: { ...v10().tables, profiles:[{ id:'U1', username:'a', display_name:'Aม', role:'admin', is_active:true }] } }, async (w, calls, blobs) => {
+    await w.TripApp.openUserAdmin(); await sleep(60);
+    const btn = !!w.document.querySelector('#btn-backup');
+    await w.TripApp.adminBackup(); await sleep(20);
+    return { btn, file: blobs.some(b=>b.includes('"trips"')) };
+  });
+  await scenario('v10 offline queue', v10(), async (w, calls) => {
+    const d = w.document, r = {};
+    Object.defineProperty(w.navigator, 'onLine', { configurable:true, get: () => false });
+    w.dispatchEvent(new w.Event('offline')); await sleep(20);
+    r.banner = d.querySelector('.off-banner')?.textContent.slice(0,40);
+    w.TripApp.openExpenseModal(); await sleep(20);
+    const f = d.querySelector('#expense-form'); f.elements.title.value='ข้าวป่า'; f.elements.amount.value='300'; f.elements.amount.dispatchEvent(new w.Event('input'));
+    f.dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(120);
+    r.serverInserts = calls.ops.filter(o=>o.table==='trip_expenses'&&o.op==='insert').length;
+    r.queue = JSON.parse(w.localStorage.getItem('tb_offline_queue')||'[]').map(q=>q.payload.title);
+    w.TripApp.setTab('expenses'); await sleep(30);
+    r.pendingTag = d.querySelector('#tab-content').textContent.includes('รอส่ง');
+    r.editPendingBlocked = (w.TripApp.openExpenseModal('pending-x'), [...d.querySelectorAll('.toast')].map(x=>x.textContent).slice(-1)[0]);
+    Object.defineProperty(w.navigator, 'onLine', { configurable:true, get: () => true });
+    w.dispatchEvent(new w.Event('online')); await sleep(200);
+    r.afterSync = { inserts: calls.ops.filter(o=>o.table==='trip_expenses'&&o.op==='insert').map(o=>o.payload.title), queue: JSON.parse(w.localStorage.getItem('tb_offline_queue')||'[]').length };
+    return r;
+  });
+  await scenario('v10 offline startup from snapshot', v10(), async (w) => {
+    // บันทึก snapshot จากการโหลดปกติ แล้วจำลองเปิดใหม่ตอนออฟไลน์
+    const snap = w.localStorage.getItem('tb_snap_T1');
+    return { saved: !!snap, items: snap ? JSON.parse(snap).itinerary.length : 0, checklist: snap ? JSON.parse(snap).checklist.length : 0 };
+  });
+  await scenario('v10 public view', v10({ cfg: { url: 'https://x.test/?view=' + 'a'.repeat(64), user: null } }), async (w, calls) => {
+    await sleep(100);
+    const d = w.document;
+    return { bodyClass: d.body.classList.contains('public-view'), title: d.querySelector('.ov-hero-title')?.textContent, cards: d.querySelectorAll('.it-card').length, route: !!d.querySelector('.it-route'), rpc: calls.rpc.map(c=>c[0]), noExpense: !d.querySelector('#tab-content').textContent.includes('รายจ่าย') };
+  });
+
+  await scenario('v10 offline restore path', v10(), async (w) => {
+    Object.defineProperty(w.navigator, 'onLine', { configurable:true, get: () => false });
+    w.eval("state.trips=[]; state.members=[]; state.itinerary=[]; state.profile=null; state.session=null;");
+    await w.eval('refreshSession()'); await w.eval('loadProfile()'); await w.eval('loadTrips()'); await w.eval("loadTripDetails('T1')"); await sleep(30);
+    return { session: w.eval('!!state.session && !!state.session.offline'), trips: w.eval('state.trips.length'), members: w.eval('state.members.length'), plans: w.eval('state.itinerary.length'), profile: w.eval('state.profile && state.profile.username'), content: w.document.querySelector('#tab-content').textContent.includes('ออฟไลน์') };
+  });
+
+  await scenario('v10 checklist presets', v10(), async (w, calls) => {
+    w.TripApp.setTab('itinerary'); await sleep(60);
+    const d = w.document, r = {};
+    r.open = d.querySelector('.ck-presets').open; r.groups = d.querySelectorAll('.ck-group').length; r.chips = d.querySelectorAll('.ck-p').length;
+    r.hasTentChip = [...d.querySelectorAll('.ck-p')].some(b=>b.dataset.t==='เต็นท์');
+    w.TripApp.ckPickToggle('ถุงนอน'); w.TripApp.ckPickToggle('พาวเวอร์แบงก์'); w.TripApp.ckPickGroup(2);
+    r.btn = d.querySelector('.ck-pickbar .btn-primary').textContent;
+    d.querySelector('#ck-who').value = 'M2';
+    await w.TripApp.ckAddPicked(); await sleep(40);
+    const op = calls.ops.find(o=>o.table==='trip_checklist'&&o.op==='insert'); r.inserted = op && op.payload.length; r.who = op && op.payload[0].assignee;
+    return r;
+  });
+
+  const v11 = () => { const c = v10(); c.tables.trip_trips = [{...trip, created_by:'U1', start_date:'2026-12-27', end_date:'2027-01-01'}]; c.tables.trip_stays = [
+    {id:'S1',trip_id:'T1',name:'Villa Mahaphrom',kind:'hotel',status:'paid',check_in:'2026-12-27',nights:2,check_in_time:'14:00',check_out_time:'12:00',price:2400,booking_ref:'AG1',phone:'081-234-5678',line_id:'@villa',amenities:['parking','breakfast'],rooms:[{name:'ห้อง 1',members:['M1','M2']}],attachments:[],votes:[],created_by:'U1'},
+    {id:'S2',trip_id:'T1',name:'Phukananan',kind:'resort',status:'option',check_in:'2026-12-29',nights:1,votes:['U2','U1'],amenities:[],rooms:[],attachments:[],created_by:'U2'}];
+    c.tables.trip_categories = [{id:'K1',trip_id:'T1',name:'ที่พัก'}]; c.rpc = { ...c.rpc, toggle_stay_vote:{data:1,error:null} }; return c; };
+  await scenario('v11 stays page', v11(), async (w, calls) => {
+    const d = w.document, r = {};
+    r.nav = [...d.querySelectorAll('[data-tab="stays"]')].length;
+    w.TripApp.setTab('stays'); await sleep(60);
+    const c = d.querySelector('#tab-content');
+    r.gap = c.querySelector('.st-gap')?.textContent.trim().slice(0,60);
+    r.cards = c.querySelectorAll('.st-card').length; r.optCards = c.querySelectorAll('.st-opt').length;
+    r.tel = c.querySelector('a[href^="tel:"]')?.getAttribute('href'); r.line = c.querySelector('a[href*="line.me"]')?.getAttribute('href');
+    r.rooms = c.querySelector('.st-rooms')?.textContent.trim();
+    r.injected = w.eval('state.itinerary.filter(i=>i._stay).map(i=>i.day_date+" "+i.activity)');
+    await w.TripApp.stayCycle('S1'); await sleep(30);
+    r.cycle = calls.ops.filter(o=>o.table==='trip_stays'&&o.op==='update').map(o=>o.payload.status);
+    await w.TripApp.stayVote('S2'); await sleep(30); r.vote = calls.rpc.filter(x=>x[0]==='toggle_stay_vote').length;
+    w.TripApp.stayToExpense('S1'); await sleep(30);
+    const f = d.querySelector('#expense-form'); r.exp = { title: f.elements.title.value, amount: f.elements.amount.value, cat: f.elements.category_id.value, date: f.elements.expense_date.value };
+    w.TripApp.closeModal();
+    w.TripApp.setTab('itinerary'); await sleep(40);
+    r.itStayBtns = d.querySelectorAll('#tab-content [onclick*="openStay("]').length;
+    return r;
+  });
+  await scenario('v11 stay modal', v11(), async (w, calls) => {
+    const d = w.document, r = {};
+    w.TripApp.setTab('stays'); await sleep(40);
+    w.TripApp.openStayModal(); await sleep(20);
+    const f = d.querySelector('#st-form');
+    r.defaultDate = f.elements.check_in.value;
+    f.elements.name.value = 'Doi Samer Dao';
+    d.querySelector('.pick[data-pick="kind"] [data-v="camp"]').click();
+    d.querySelector('.pick[data-pick="nights"] [data-v="2"]').click();
+    d.querySelector('.pick[data-pick="via"] [data-v="Walk-in"]').click();
+    d.querySelector('.pick[data-pick="amen"] [data-v="parking"]').click(); d.querySelector('.pick[data-pick="amen"] [data-v="blanket"]').click();
+    d.querySelector('#st-room-all').click();
+    r.sum = d.querySelector('#st-sum').textContent;
+    f.dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(80);
+    const op = calls.ops.find(o=>o.table==='trip_stays'&&o.op==='insert'); r.payload = op && { kind: op.payload.kind, status: op.payload.status, check_in: op.payload.check_in, nights: op.payload.nights, via: op.payload.booked_via, amen: op.payload.amenities, rooms: op.payload.rooms.map(x=>x.members.length) };
+    w.TripApp.openStayModal('S2', 'book'); await sleep(20);
+    d.querySelector('#st-form').dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(80);
+    const up = calls.ops.filter(o=>o.table==='trip_stays'&&o.op==='update').slice(-1)[0]; r.book = up && up.payload.status;
+    return r;
+  });
+
+  await scenario('v12 dedupe', v11(), async (w, calls) => {
+    const d = w.document, r = {};
+    await sleep(40);
+    r.actor = w.eval('getActor()');
+    r.fab = !!d.querySelector('.tb-fab'); r.hasTripClass = d.body.classList.contains('has-trip');
+    d.querySelector('#btn-share-trip').click(); await sleep(20);
+    r.share = [...d.querySelectorAll('.sh-opt .t')].map(x=>x.textContent); r.shareTitle = d.querySelector('#modal-title').textContent; r.btnText = d.querySelector('#btn-share-trip').textContent;
+    w.TripApp.closeModal();
+    w.TripApp.openTripManager(); await sleep(20);
+    r.joinInput = !!d.querySelector('#join-code-input');
+    w.TripApp.closeModal();
+    w.TripApp.setTab('overview'); await sleep(30);
+    r.menu = [...d.querySelectorAll('#ov-menu .tb-menu-item')].map(b=>b.textContent.trim());
+    r.ovCatBtn = !!d.querySelector('#tab-content [onclick*="openCategoryManager"]');
+    w.TripApp.openExport(); await sleep(10); r.exportOpts = d.querySelectorAll('.sh-opt').length; w.TripApp.closeModal();
+    w.TripApp.setTab('expenses'); await sleep(30); r.expCsv = !!d.querySelector('#tab-content [onclick*="exportCsv"]');
+    w.TripApp.setTab('itinerary'); await sleep(40);
+    r.voteBtns = d.querySelectorAll('.idea-vote').length;
+    await w.TripApp.ideaVote('I3'); r.voteRpc = calls.rpc.filter(c=>c[0]==='toggle_idea_vote').length;
+    w.TripApp.openItineraryModal(); await sleep(20);
+    d.querySelector('#it9-form input[name="kind"][value="stay"]').closest('label').click(); await sleep(80);
+    r.afterStayClick = { tab: w.eval('state.activeTab'), stayForm: !!d.querySelector('#st-form') };
+    return r;
   });
 })();
