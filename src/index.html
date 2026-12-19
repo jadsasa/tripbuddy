@@ -41,6 +41,9 @@
         <button class="nav-btn" data-tab="itinerary">
           <span data-icon="calendar"></span> ตารางเที่ยว &amp; กิจกรรม
         </button>
+        <button class="nav-btn" data-tab="stays">
+          <span data-icon="hotel"></span> ที่พัก
+        </button>
         <button class="nav-btn" data-tab="expenses">
           <span data-icon="wallet"></span> รายจ่าย &amp; ถ่ายบิล
         </button>
@@ -55,14 +58,6 @@
         </button>
       </nav>
 
-      <div class="sidebar-footer">
-        <button class="btn btn-pink" id="btn-quick-bill-side">
-          <span data-icon="camera"></span> ถ่ายบิล / เพิ่มรายจ่าย
-        </button>
-        <button class="btn btn-glass" id="btn-manage-trips-side">
-          <span data-icon="archive"></span> ทริปทั้งหมด &amp; ย้อนหลัง
-        </button>
-      </div>
     </aside>
 
     <!-- Main Area -->
@@ -84,18 +79,12 @@
             <span id="live-status-text">Live Online</span>
           </div>
 
-          <div class="actor-select" title="เลือกชื่อของคุณเพื่อบันทึกว่าใครเป็นคนอัปเดต">
-            <span>ฉันคือ:</span>
-            <select id="active-actor-select"></select>
-          </div>
-
           <div class="user-pill" id="user-pill" style="display:none;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.35);font-size:0.82rem;">
             <span id="user-email-label" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
             <button class="btn btn-glass btn-sm" id="btn-logout" style="padding:4px 10px;">ออกจากระบบ</button>
           </div>
 
-          <button class="btn btn-glass btn-sm" id="btn-share-trip">แชร์ทริป</button>
-          <button class="btn btn-primary btn-sm" id="btn-new-trip-top">+ ทริปใหม่</button>
+          <button class="btn btn-glass btn-sm" id="btn-share-trip">แชร์</button>
         </div></header>
 
       <!-- Dynamic Tab Content -->
@@ -111,6 +100,9 @@
     <button class="mobile-nav-btn" data-tab="itinerary">
       <span data-icon="calendar"></span><span>ตาราง</span>
     </button>
+    <button class="mobile-nav-btn" data-tab="stays">
+      <span data-icon="hotel"></span><span>ที่พัก</span>
+    </button>
     <button class="mobile-nav-btn" data-tab="expenses">
       <span data-icon="camera"></span><span>รายจ่าย</span>
     </button>
@@ -119,9 +111,6 @@
     </button>
     <button class="mobile-nav-btn" data-tab="members">
       <span data-icon="users"></span><span>สมาชิก</span>
-    </button>
-    <button class="mobile-nav-btn" data-tab="history">
-      <span data-icon="history"></span><span>ประวัติ</span>
     </button>
   </nav>
 
