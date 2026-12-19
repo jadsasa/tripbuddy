@@ -1002,8 +1002,8 @@ html, body {
 .tb-v8 .trip-select-btn { gap: 12px; padding: 6px 14px 6px 8px; border-radius: 20px; min-width: 0; text-align: left; }
 .tb-v8 #current-trip-icon { width: 40px !important; height: 40px !important; border-radius: 14px; background: rgba(99,102,241,.1); display: inline-grid !important; place-items: center; flex-shrink: 0; }
 .tb-v8 #current-trip-icon svg { width: 24px; height: 24px; }
-.tb-trip-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.tb-v8 #current-trip-name { font-size: 1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 340px; line-height: 1.25; }
+.tb-trip-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tb-v8 #current-trip-name { font-size: 1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 340px; line-height: 1.6; padding-top: 2px; margin-top: -4px; }
 .tb-trip-sub { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
 .tb-v8 .trip-code-badge { font-size: .68rem; padding: 2px 8px; }
 .tb-v8 #current-trip-status { font-size: .68rem; padding: 2px 8px; }
@@ -1017,7 +1017,7 @@ html, body {
 .tb-user-btn { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; border: 1.5px solid var(--glass-border); background: rgba(255,255,255,.6); cursor: pointer; font-family: inherit; font-weight: 600; font-size: .86rem; color: var(--text-primary); }
 .tb-user-btn:hover { background: rgba(255,255,255,.9); }
 .tb-user-avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff; font-size: .85rem; font-weight: 700; }
-.tb-user-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-user-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.6; }
 
 .tb-dd { position: relative; display: inline-flex; }
 .tb-menu { display: none !important; position: absolute; top: calc(100% + 8px); right: 0; z-index: 1200; min-width: 220px; flex-direction: column; gap: 2px; padding: 8px; border-radius: 18px; background: rgba(255,255,255,.97); border: 1px solid rgba(99,102,241,.15); box-shadow: 0 16px 40px rgba(31,38,135,.18); }
