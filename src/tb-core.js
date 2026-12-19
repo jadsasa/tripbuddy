@@ -53,9 +53,9 @@
 
   function fmtMoney(num, currency = null) {
     const cur = currency || currentTrip()?.base_currency || 'THB';
-    const sym = CURRENCIES[cur] || cur + ' ';
+    const sym = CURRENCIES[cur] || cur;
     const val = Number(num || 0);
-    return `${sym}${val.toLocaleString('th-TH', { minimumFractionDigits: val % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 })}`;
+    return `${val.toLocaleString('th-TH', { minimumFractionDigits: val % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 })} ${sym}`;
   }
 
   function fmtDate(d) {
