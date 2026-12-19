@@ -84,8 +84,8 @@
     booked().filter(s => s.check_in).forEach(s => {
       const loc = s.location || s.name;
       const k = KINDS[s.kind] || KINDS.other;
-      state.itinerary.push({ id: 'stay-in-' + s.id, _stay: s.id, trip_id: s.trip_id, day_date: s.check_in, time_start: s.check_in_time || '14:00', time_end: '', activity: `${k[0]} เช็กอิน ${s.name}`, location: loc, kind: 'stay', done: false, booking_ref: s.booking_ref || '', attachments: [] });
-      state.itinerary.push({ id: 'stay-out-' + s.id, _stay: s.id, trip_id: s.trip_id, day_date: addDays(s.check_in, s.nights || 1), time_start: s.check_out_time || '12:00', time_end: '', activity: `${k[0]} เช็กเอาต์ ${s.name}`, location: loc, kind: 'stay', done: false, attachments: [] });
+      state.itinerary.push({ id: 'stay-in-' + s.id, _stay: s.id, trip_id: s.trip_id, day_date: s.check_in, time_start: s.check_in_time || '14:00', time_end: '', activity: `เช็กอิน ${s.name}`, location: loc, kind: 'stay', done: false, booking_ref: s.booking_ref || '', attachments: [] });
+      state.itinerary.push({ id: 'stay-out-' + s.id, _stay: s.id, trip_id: s.trip_id, day_date: addDays(s.check_in, s.nights || 1), time_start: s.check_out_time || '12:00', time_end: '', activity: `เช็กเอาต์ ${s.name}`, location: loc, kind: 'stay', done: false, attachments: [] });
     });
   }
 

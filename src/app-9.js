@@ -201,7 +201,7 @@
   window.renderItinerary = function (container) {
     const trip = currentTrip();
     const plans = state.itinerary.filter(i => !i.is_idea).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
-    const ideas = state.itinerary.filter(i => i.is_idea);
+    const ideas = state.itinerary.filter(i => i.is_idea).sort((a, b) => (b.votes || []).length - (a.votes || []).length);
     const groups = {};
     plans.forEach(i => { (groups[i.day_date] = groups[i.day_date] || []).push(i); });
     const dates = Object.keys(groups).sort();
@@ -240,7 +240,7 @@
         ${ideas.length === 0 ? '<div class="ov-empty">ยังไม่มีไอเดีย สมาชิกทุกคนเสนอที่อยากไป/อยากกินได้ แล้วค่อยจัดลงวันทีหลัง</div>'
           : ideas.map(i => {
             const k = kindOf(i.kind);
-            return `<div class="it-idea">
+            return `<div class="it-idea" data-id="${esc(i.id)}">
               <div style="min-width:0;">
                 <div style="font-weight:700;">${k.e} ${esc(i.activity)}</div>
                 <div style="font-size:.8rem;color:var(--text-muted);">${i.location ? `📍 <a href="${esc(mapsSearch(i.location))}" target="_blank" rel="noopener" style="color:var(--accent-primary);">${esc(i.location)}</a> • ` : ''}เสนอโดย ${esc(i.updated_by || 'สมาชิก')}</div>
@@ -731,7 +731,6 @@
         <div class="section-header">
           <div class="section-title">${window.iconHtml('wallet')} รายจ่าย${on ? '' : ' <span class="tag" title="ทริปนี้ปิดระบบหารเงิน">บันทึกอย่างเดียว</span>'}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-glass btn-sm" onclick="window.TripApp.exportCsv()">ส่งออก CSV</button>
             ${canWrite ? `<button class="btn btn-glass btn-sm" onclick="window.TripApp.openCategoryManager()">จัดการหมวดหมู่</button>
             <button class="btn btn-pink btn-sm" onclick="window.TripApp.openExpenseModal()">+ รายจ่าย / บิล</button>` : ''}
           </div>

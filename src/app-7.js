@@ -186,10 +186,10 @@
             ${renderAvatar(m, 'avatar-lg')}
             <div style="min-width:0;">
               <div style="font-weight:700;font-size:1.05rem;">${esc(m.name)}</div>
-              <div class="tag">${esc(m.role || 'สมาชิก')}</div>
-              ${isLeft ? '<div class="tag tag-archived" style="margin-left:4px;">ออกจากทริปแล้ว</div>'
-                : acc ? `<div class="tag ${acc === 'viewer' ? '' : 'tag-active'}" style="margin-left:4px;" title="สิทธิ์การใช้งานในทริป">${ACCESS_LABEL[acc] || acc}${mine ? ' (ฉัน)' : ''}</div>`
-                : '<div class="tag" style="margin-left:4px;">ไม่มีบัญชี</div>'}
+              ${isLeft ? '<div class="tag tag-archived">ออกจากทริปแล้ว</div>'
+                : acc ? `<div class="tag ${acc === 'viewer' ? '' : 'tag-active'}" title="สิทธิ์การใช้งานในทริป">${ACCESS_LABEL[acc] || acc}${mine ? ' (ฉัน)' : ''}</div>`
+                : '<div class="tag">ไม่มีบัญชี</div>'}
+              ${m.role && m.role !== 'สมาชิก' ? `<div style="font-size:.76rem;color:var(--text-muted);margin-top:3px;">🏷️ ${esc(m.role)}</div>` : ''}
             </div>
           </div>
           ${actions.length ? `<div class="member-actions">${actions.join('')}</div>` : ''}
@@ -202,7 +202,7 @@
           <div class="section-title">${window.iconHtml('users')} สมาชิกในทริป (${active.length} คน)</div>
           ${manage ? '<button class="btn btn-primary" onclick="window.TripApp.openMemberModal()">+ เพิ่มสมาชิก</button>' : ''}
         </div>
-        <div class="hint" style="margin-bottom:10px;">ทุกคนต้องมีบัญชีผู้ใช้ในระบบ • "บทบาท" (เช่น หัวหน้าทริป) เป็นแค่ป้ายแสดงผล ส่วน "สิทธิ์" เป็นตัวกำหนดว่าทำอะไรได้บ้าง</div>
+        <div class="hint" style="margin-bottom:10px;">สิทธิ์: <strong>เจ้าของ</strong> จัดการได้ทุกอย่าง • <strong>สมาชิก</strong> เพิ่ม/แก้รายการได้ • <strong>ผู้ดูอย่างเดียว</strong> ดูได้อย่างเดียว</div>
         ${active.length === 0 ? `<div class="empty-state">${window.iconHtml('users')}<p>ยังไม่มีสมาชิก</p></div>`
           : `<div class="grid-3">${active.map(m => card(m, false)).join('')}</div>`}
         ${left.length ? `
@@ -423,8 +423,8 @@
               ${!u.last_sign_in_at ? '<span class="tag">ยังไม่เคยล็อกอิน</span>' : ''}
               ${u.must_change_password ? '<span class="tag">ยังไม่ได้เปลี่ยนรหัสผ่าน</span>' : ''}</div>
             <div style="font-size:.8rem;color:var(--text-muted);">ล็อกอินล่าสุด: ${u.last_sign_in_at ? fmtDateTime(u.last_sign_in_at) : '-'}</div>
-            <div style="font-size:.85rem;margin-top:4px;">${trips.length ? trips.map(t => `${esc(t.name)} <span class="muted">(${ACCESS_LABEL[t.access] || esc(t.access)})</span>`).join(' • ') : '<span class="muted">ยังไม่อยู่ในทริปใด</span>'}</div>
-          </div></div></div>`;
+            <div style="font-size:.85rem;margin-top:4px;">${trips.length ? trips.map(t => (state.trips || []).some(x => x.id === t.id) ? `<a href="#" onclick="event.preventDefault();window.TripApp.adminOpenTrip('${esc(t.id)}')">${esc(t.name)}</a> <span class="muted">(${ACCESS_LABEL[t.access] || esc(t.access)})</span>` : `${esc(t.name)} <span class="muted">(${ACCESS_LABEL[t.access] || esc(t.access)})</span>`).join(' • ') : '<span class="muted">ยังไม่อยู่ในทริปใด</span>'}</div>
+          </div></div><div class="row-right"><button class="btn btn-glass btn-sm" onclick="window.TripApp.adminManageTrips('${esc(u.id)}')">จัดทริป</button></div></div>`;
         }).join('') : '<div class="empty-state">ไม่มีรายการ</div>';
       };
       body.innerHTML = `${backBar()}

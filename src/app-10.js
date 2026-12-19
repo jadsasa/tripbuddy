@@ -451,7 +451,6 @@
     if (menu && !state.offline) {
       const owner = isTripOwner(trip);
       menu.insertAdjacentHTML('afterbegin',
-        (owner ? `<button type="button" class="tb-menu-item" onclick="window.TripApp.openShareView()">🔗 ลิงก์ให้คนนอกดูตาราง${trip.share_token ? ' (เปิดอยู่)' : ''}</button>` : '') +
         `<button type="button" class="tb-menu-item" onclick="window.TripApp.openDuplicateTrip()">📋 ใช้ทริปนี้เป็นแม่แบบ</button>`);
     }
     const row = container.querySelector('.ov-hero-row');

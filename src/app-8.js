@@ -171,9 +171,8 @@
 
     const moreMenu = [
       owner ? menuItem('แก้ไขข้อมูลทริป', `window.TripApp.openTripModal('${trip.id}')`) : '',
-      menuItem('คัดลอกสรุป', 'window.TripApp.copyTripSummary()'),
-      menuItem('พิมพ์ / บันทึก PDF', 'window.TripApp.printTripSummary()'),
-      menuItem('ส่งออก CSV (Excel)', 'window.TripApp.exportCsv()'),
+      menuItem('📤 ส่งออก / พิมพ์สรุป', 'window.TripApp.openExport()'),
+      menuItem('🕘 ประวัติการทำรายการ', "window.TripApp.setTab('history')"),
       owner ? menuItem(splitOn ? 'ปิดระบบหารเงินในทริปนี้' : 'เปิดระบบหารเงินในทริปนี้', 'window.TripApp.toggleSplitMode()') : '',
       owner ? menuItem(trip.status === 'archived' ? 'กู้คืนทริป' : 'เก็บเข้าประวัติทริป', `window.TripApp.toggleArchive('${trip.id}')`) : ''
     ].join('');
@@ -233,7 +232,7 @@
         <div class="card glass">
           <div class="section-header">
             <div class="section-title">${window.iconHtml('wallet')} ตามหมวดหมู่</div>
-            <button class="btn btn-glass btn-sm" onclick="window.TripApp.openCategoryManager()">จัดการหมวดหมู่</button>
+            <button class="btn btn-glass btn-sm" onclick="window.TripApp.setTab('expenses')">ดูรายจ่าย</button>
           </div>
           ${catRows.length === 0 ? `<div class="ov-empty">ยังไม่มีรายจ่าย กด "+ รายจ่าย / บิล" เพื่อเริ่มบันทึก</div>` : catRows.map(r => `
             <div class="bar-row">
