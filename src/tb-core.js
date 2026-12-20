@@ -1577,7 +1577,7 @@
             ${billUrl ? `<button type="button" class="btn btn-danger-soft btn-sm" id="btn-remove-bill">ลบรูปบิล</button>` : ''}
           </div>
           <div id="bill-preview-wrap" style="margin-top:8px;${billUrl ? '' : 'display:none;'}">
-            <img id="bill-preview-img" ${imgSrcAttr(billUrl)} style="max-height:160px;border-radius:14px;border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.1);" />
+            <img id="bill-preview-img" ${imgSrcAttr(billUrl)} style="max-height:160px;border-radius:14px;border:2px solid var(--surface-solid);box-shadow:0 4px 12px rgba(0,0,0,0.1);" />
           </div>
         </div>
 
@@ -1987,10 +1987,10 @@
     const rows = state.expenses.slice().sort((a, b) => String(a.expense_date).localeCompare(String(b.expense_date)));
     const html = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>สรุปทริป ${esc(trip.name)}</title>
 <style>
-body{font-family:'Sarabun','Noto Sans Thai',Tahoma,sans-serif;color:#1e293b;margin:24px;font-size:13px}
+body{font-family:'Sarabun','Noto Sans Thai',Tahoma,sans-serif;color:var(--text-primary);margin:24px;font-size:13px}
 h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:20px 0 6px;border-bottom:2px solid #6366f1;padding-bottom:3px}
-table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left}th{background:#eef2ff}
-td.n,th.n{text-align:right}.muted{color:#64748b}.pos{color:#047857}.neg{color:#dc2626}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left}th{background:var(--surface-tint)}
+td.n,th.n{text-align:right}.muted{color:var(--text-muted)}.pos{color:var(--ok-text)}.neg{color:var(--bad-text)}
 @media print{body{margin:10mm}}
 </style></head><body>
 <h1>${esc(trip.name)} <span class="muted" style="font-size:13px">(${esc(trip.code)})</span></h1>

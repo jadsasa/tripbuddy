@@ -1,8 +1,8 @@
 // TripBuddy loader: โหลดสคริปต์ 4 ส่วนตามลำดับก่อน DOMContentLoaded + ตั้งค่า PWA
 (function () {
-  var parts = ['tb-core.js', 'tb-account.js', 'tb-trip.js', 'tb-stays.js'];
+  var parts = ['tb-core.js', 'tb-account.js', 'tb-trip.js', 'tb-stays.js', 'tb-theme.js'];
   for (var i = 0; i < parts.length; i++) {
-    document.write('<script src="./' + parts[i] + '?v=20261220b"><' + '/script>');
+    document.write('<script src="./' + parts[i] + '?v=20261220c"><' + '/script>');
   }
 
   try {
@@ -13,7 +13,7 @@
     head.appendChild(link);
     var theme = document.createElement('meta');
     theme.name = 'theme-color';
-    theme.content = '#6366f1';
+    theme.content = (getComputedStyle(document.documentElement).getPropertyValue('--accent-primary') || '').trim() || '#6366f1';
     head.appendChild(theme);
     var touch = document.createElement('link');
     touch.rel = 'apple-touch-icon';

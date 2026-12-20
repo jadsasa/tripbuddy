@@ -1,7 +1,7 @@
 // TripBuddy service worker: network-first สำหรับไฟล์แอป (ได้เวอร์ชันล่าสุดเสมอ) + cache สำรองเมื่อออฟไลน์
 // ไม่แคช API ของ Supabase / ข้อมูลผู้ใช้ / รูปที่ signed URL
-const CACHE = 'tripbuddy-shell-v19';
-const SHELL = ['./', './app.js', './tb-core.js', './tb-account.js', './tb-trip.js', './tb-stays.js', './icons.js', './styles.css', './manifest.webmanifest', './icon-192.png'];
+const CACHE = 'tripbuddy-shell-v20';
+const SHELL = ['./', './app.js', './tb-core.js', './tb-account.js', './tb-trip.js', './tb-stays.js', './tb-theme.js', './tb-theme-boot.js', './icons.js', './styles.css', './manifest.webmanifest', './icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()).catch(() => self.skipWaiting()));

@@ -47,7 +47,7 @@ async function scenario(name, cfg, fn) {
   w.fetch = cfg.fetch || (async()=>({ok:false}));
   w.supabase = { createClient: () => client };
   w.eval(fs.readFileSync('icons.js','utf8'));
-  for (const f of ['tb-core.js','tb-account.js','tb-trip.js','tb-stays.js']) { const s = w.document.createElement('script'); s.textContent = fs.readFileSync(f,'utf8'); w.document.head.appendChild(s); }
+  for (const f of ['tb-theme-boot.js','tb-core.js','tb-account.js','tb-trip.js','tb-stays.js','tb-theme.js']) { const s = w.document.createElement('script'); s.textContent = fs.readFileSync(f,'utf8'); w.document.head.appendChild(s); }
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   await sleep(250);
   let out;
@@ -529,5 +529,28 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     w.TripApp.openUserAdmin ? w.TripApp.openUserAdmin() : w.eval('openUserAdmin()'); await sleep(80);
     const b = q(w, '#btn-toggle-signup'); const txt = b && b.textContent; b && b.click(); await sleep(40);
     return { txt, rpc: calls.rpc.find(c => c[0] === 'admin_set_signup_enabled')?.[1] };
+  });
+
+  await scenario('T1 theme panel', base('member'), async (w) => {
+    const d = w.document, r = {};
+    r.fab = !!d.querySelector('#th-fab');
+    d.querySelector('#th-fab').click(); await sleep(20);
+    r.open = d.querySelector('#th-panel').classList.contains('open');
+    r.presets = d.querySelectorAll('[data-preset]').length; r.cards = d.querySelectorAll('[data-card]').length; r.fonts = d.querySelectorAll('[data-font]').length;
+    r.namesOk = w.TBTheme.PRESETS.every(p => p.name.length <= 10);
+    d.querySelector('[data-preset="night"]').click(); await sleep(10);
+    r.mode = d.documentElement.getAttribute('data-tb-mode'); r.accent = d.documentElement.style.getPropertyValue('--accent-primary');
+    d.querySelector('[data-card="brutal"]').click(); d.querySelector('[data-font="Kanit"]').click();
+    d.querySelector('[data-seg="fontSize"] [data-v="3"]').click(); d.querySelector('[data-seg="radius"] [data-v="sharp"]').click();
+    r.saved = JSON.parse(w.localStorage.getItem('tripbuddy_theme'));
+    r.html = { card: d.documentElement.getAttribute('data-tb-card'), fs: d.documentElement.style.fontSize, rad: d.documentElement.style.getPropertyValue('--radius-lg'), font: !!d.getElementById('tb-font-link') };
+    const pi = d.querySelector('#th-primary'); pi.value = '#facc15'; pi.dispatchEvent(new w.Event('input', { bubbles: true }));
+    r.yellow = { on: d.documentElement.style.getPropertyValue('--on-accent'), theme: w.TBTheme.get().theme };
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' })); await sleep(10);
+    r.closedEsc = !d.querySelector('#th-panel').classList.contains('open');
+    d.querySelector('#th-fab').click(); d.querySelector('[data-reset]').click();
+    r.afterReset = { saved: w.localStorage.getItem('tripbuddy_theme'), mode: d.documentElement.getAttribute('data-tb-mode'), card: d.documentElement.getAttribute('data-tb-card') };
+    d.querySelector('.th-overlay').click(); r.closedOverlay = !d.querySelector('#th-panel').classList.contains('open');
+    return r;
   });
 })();
