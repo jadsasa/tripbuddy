@@ -1081,31 +1081,41 @@
     .it-wx { font-size:.8rem; color: var(--text-secondary); background: rgba(255,255,255,.7); border-radius:999px; padding:3px 10px; }
     .it-route { margin-left:auto; text-decoration:none; }
     .ck-card { margin-top:16px; }
-    .ck-add { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
-    .ck-add .input { flex:1; min-width:160px; }
-    .ck-add select { max-width:170px; flex:0 0 auto; }
-    .ck-presets { margin: 4px 0 12px; padding: 10px 12px; border-radius: 14px; background: rgba(99,102,241,.06); }
-    .ck-presets summary { cursor:pointer; font-weight:700; font-size:.92rem; }
-    .ck-group { margin-top: 10px; }
-    .ck-gtitle { font-size:.84rem; font-weight:700; color: var(--text-secondary); margin-bottom:6px; display:flex; align-items:center; gap:8px; }
-    .ck-all { border:none; background:none; color: var(--accent-primary); font-family:inherit; font-size:.78rem; cursor:pointer; padding:0; text-decoration: underline; }
+    .ck-count { font-size:.85rem; font-weight:700; color: var(--accent-mint); margin-left:6px; }
+    .ck-bar { height:6px; border-radius:99px; background: rgba(99,102,241,.1); overflow:hidden; margin: -4px 0 12px; }
+    .ck-bar span { display:block; height:100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius:99px; transition: width .3s; }
+    .ck-add { display:flex; gap:8px; margin-bottom:10px; }
+    .ck-add .input { flex:1; min-width:0; }
+    .ck-add .btn { flex:0 0 auto; white-space:nowrap; }
+    .ck-filter { display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap; }
+    .ck-filter button { border:1px solid rgba(99,102,241,.18); background:transparent; border-radius:999px; padding:4px 12px; font-family:inherit; font-size:.8rem; color: var(--text-secondary); cursor:pointer; }
+    .ck-filter button.on { background: var(--accent-primary); border-color: var(--accent-primary); color:#fff; }
+    .ck-list { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 14px; }
+    .ck-row { display:flex; align-items:center; gap:10px; padding:7px 4px; border-bottom:1px solid rgba(99,102,241,.08); min-width:0; }
+    .ck-row.done .ck-title { text-decoration: line-through; opacity:.55; }
+    .ck-row.sel { background: rgba(239,68,68,.06); border-radius:10px; }
+    .ck-row.locked { opacity:.45; }
+    label.ck-row { cursor:pointer; }
+    .ck-row input[type=checkbox] { width:19px; height:19px; accent-color:#10b981; flex-shrink:0; }
+    .ck-title { flex:1; min-width:0; font-weight:500; line-height:1.5; }
+    .ck-who { border:none; background: rgba(99,102,241,.08); color: var(--accent-primary); border-radius:999px; padding:3px 8px; font-family:inherit; font-size:.76rem; font-weight:600; max-width:110px; cursor:pointer; appearance:none; -webkit-appearance:none; text-overflow:ellipsis; }
+    .ck-who.none { background: transparent; color: var(--text-muted); font-weight:400; }
+    .ck-who-txt { font-size:.76rem; color: var(--text-muted); white-space:nowrap; }
+    .ck-done-toggle { border:none; background:none; font-family:inherit; font-size:.85rem; font-weight:600; color: var(--text-secondary); cursor:pointer; padding:10px 2px 4px; }
+    .ck-alldone { text-align:center; color: var(--accent-mint); font-weight:700; padding:8px 0; }
+    .ck-editbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+    .ck-group { margin-top: 12px; }
+    .ck-group:first-child { margin-top:0; }
+    .ck-gtitle { font-size:.84rem; font-weight:700; color: var(--text-secondary); margin-bottom:6px; }
     .ck-chips { display:flex; flex-wrap:wrap; gap:6px; }
     .ck-p { border:1.5px solid rgba(99,102,241,.2); background:#fff; border-radius:999px; padding:6px 12px; font-family:inherit; font-size:.85rem; cursor:pointer; color: var(--text-primary); }
     .ck-p.on { background: var(--accent-primary); color:#fff; border-color: var(--accent-primary); }
-    .ck-pickbar { position: sticky; bottom: 12px; z-index: 3; display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; padding:8px 10px; border-radius:14px; background: rgba(255,255,255,.96); box-shadow: 0 6px 20px rgba(31,38,135,.15); }
-    .ck-pickbar.float { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 950; margin:0; width: max-content; max-width: calc(100vw - 32px); }
-    @media (max-width: 1024px) { .ck-pickbar.float { bottom: 96px; } }
-    .ck-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:12px; background:rgba(255,255,255,.55); margin-bottom:6px; }
-    .ck-row.done .ck-title { text-decoration: line-through; opacity:.6; }
-    .ck-row input[type=checkbox] { width:20px; height:20px; accent-color:#10b981; flex-shrink:0; }
-    .ck-title { flex:1; min-width:0; font-weight:600; }
-    .ck-row select { max-width:150px; padding:5px 8px; font-size:.82rem; }
     .ck-chip { cursor:pointer; }
     .pv-shell { max-width: 820px; margin: 0 auto; }
     body.public-view .sidebar, body.public-view .topbar, body.public-view .mobile-nav { display:none !important; }
     body.public-view .app-shell { padding-bottom: 24px; }
     .pv-foot { text-align:center; font-size:.8rem; color: var(--text-muted); margin: 18px 0; }
-    @media (max-width: 680px) { .ck-add select, .ck-row select { max-width: 120px; } }
+    @media (max-width: 680px) { .ck-who { max-width: 90px; } }
   `;
   document.head.appendChild(css);
 
@@ -1413,66 +1423,115 @@
     });
   }
 
+  // รายการแนะนำ: เฉพาะของที่มักลืม (ไม่ใส่ของที่ทุกคนพกอยู่แล้ว เช่น มือถือ เสื้อยืด)
   const CK_PRESETS = [
-    ['👕 เสื้อผ้า', ['เสื้อกันหนาว', 'เสื้อแจ็กเก็ต', 'หมวกไหมพรม', 'ถุงมือ', 'ผ้าพันคอ', 'ถุงเท้า', 'ชุดนอน', 'กางเกงขายาว', 'เสื้อยืด', 'ชุดชั้นใน', 'รองเท้าผ้าใบ', 'รองเท้าแตะ', 'เสื้อกันฝน', 'ร่ม', 'แว่นกันแดด', 'หมวกกันแดด']],
-    ['🧴 ของใช้ส่วนตัว', ['แปรงสีฟัน', 'ยาสีฟัน', 'สบู่/ครีมอาบน้ำ', 'แชมพู', 'ผ้าเช็ดตัว', 'โลชั่น', 'ลิปมัน', 'ครีมกันแดด', 'ทิชชู่เปียก', 'ทิชชู่', 'ยากันยุง', 'ที่โกนหนวด', 'หวี', 'เจลล้างมือ']],
-    ['💊 ยา/สุขภาพ', ['ยาประจำตัว', 'ยาพารา', 'ยาแก้แพ้', 'ยาแก้เมารถ', 'ยาแก้ท้องเสีย', 'ยาธาตุน้ำขาว', 'พลาสเตอร์', 'ยาดม/ยาหม่อง', 'หน้ากากอนามัย']],
-    ['🪪 เอกสาร/เงิน', ['บัตรประชาชน', 'ใบขับขี่', 'เงินสด', 'บัตร ATM/เครดิต', 'ตั๋ว/ใบจองที่พัก', 'ประกันรถ/พ.ร.บ.']],
-    ['🔌 อุปกรณ์', ['มือถือ', 'ที่ชาร์จมือถือ', 'พาวเวอร์แบงก์', 'ที่ชาร์จในรถ', 'สายชาร์จสำรอง', 'หูฟัง', 'กล้อง', 'แบตกล้องสำรอง', 'ไฟฉาย', 'ปลั๊กพ่วง']],
-    ['⛺ แคมป์ปิ้ง', ['เต็นท์', 'ถุงนอน', 'แผ่นรองนอน', 'หมอนเป่าลม', 'ผ้าห่ม', 'เก้าอี้สนาม', 'โต๊ะพับ', 'ไฟแคมป์', 'เตาแก๊สพกพา', 'แก๊สกระป๋อง', 'หม้อ/กระทะ', 'ช้อนส้อม/แก้ว', 'กระติกน้ำแข็ง', 'ถุงขยะ', 'ไฟแช็ก', 'มีดพับ']],
-    ['🚗 เดินทาง', ['เติมน้ำมันรถ', 'เช็กลมยาง', 'น้ำดื่ม', 'ขนม', 'ถุงพลาสติก', 'หมอนรองคอ', 'กระเป๋าเป้', 'กระเป๋าเดินทาง']]
+    ['👕 เสื้อผ้า', ['เสื้อกันหนาว', 'ถุงเท้า', 'ชุดนอน', 'รองเท้าแตะ', 'ร่ม/เสื้อกันฝน', 'แว่นกันแดด']],
+    ['🧴 ของใช้', ['แปรง/ยาสีฟัน', 'ผ้าเช็ดตัว', 'ครีมกันแดด', 'ยากันยุง', 'ทิชชู่เปียก']],
+    ['💊 ยา', ['ยาประจำตัว', 'ยาสามัญ (พารา/แก้แพ้/ท้องเสีย)', 'ยาแก้เมารถ', 'พลาสเตอร์']],
+    ['🪪 เอกสาร/เงิน', ['บัตรประชาชน', 'ใบขับขี่', 'เงินสด', 'ใบจองที่พัก/ตั๋ว']],
+    ['🔌 อุปกรณ์', ['ที่ชาร์จ + สาย', 'พาวเวอร์แบงก์', 'ไฟฉาย']],
+    ['🚗 รถ/เดินทาง', ['เติมน้ำมัน/เช็กรถ', 'น้ำดื่ม/ขนม', 'หมอนรองคอ']],
+    ['⛺ แคมป์ปิ้ง', ['เต็นท์', 'ถุงนอน', 'แผ่นรองนอน', 'ไฟแคมป์', 'เตา + แก๊ส', 'เก้าอี้สนาม', 'กระติกน้ำแข็ง']]
   ];
   state.ckPick = state.ckPick || new Set();
+  state.ckSel = state.ckSel || new Set();
 
-  function presetsHtml(list) {
-    const have = new Set(list.map(x => x.title.trim()));
-    const n = state.ckPick.size;
-    const open = state.ckPresetsOpen !== undefined ? state.ckPresetsOpen : list.length === 0;
-    return `<details class="ck-presets" ${open ? 'open' : ''} ontoggle="window.TripApp.ckPresetsToggle(this.open)">
-      <summary>📋 เลือกจากรายการแนะนำ <span class="hint">(แตะเพื่อเลือกหลายอย่าง แล้วกดเพิ่มทีเดียว)</span></summary>
-      ${CK_PRESETS.map(([g, items], gi) => {
-        const left = items.filter(t => !have.has(t));
-        if (!left.length) return '';
-        return `<div class="ck-group"><div class="ck-gtitle">${g} <button type="button" class="ck-all" onclick="window.TripApp.ckPickGroup(${gi})">เลือกทั้งหมวด</button></div>
-          <div class="ck-chips">${left.map(t => `<button type="button" class="ck-p ${state.ckPick.has(t) ? 'on' : ''}" data-t="${esc(t)}" onclick="window.TripApp.ckPickToggle(this.dataset.t)">${state.ckPick.has(t) ? '✓ ' : ''}${esc(t)}</button>`).join('')}</div></div>`;
-      }).join('')}
-      <div class="ck-pickbar"><button type="button" class="btn btn-primary btn-sm" ${n ? '' : 'disabled'} onclick="window.TripApp.ckAddPicked()">+ เพิ่มที่เลือก (${n})</button>
-        ${n ? '<button type="button" class="btn btn-glass btn-sm" onclick="window.TripApp.ckPickClear()">ล้างที่เลือก</button>' : ''}
-        <span class="hint">ผู้รับผิดชอบตามช่องด้านบน</span></div>
-    </details>`;
+  function updateCkFloat() { const f = document.getElementById('ck-float'); if (f) f.remove(); }
+
+  function ckMemberOpts(sel) {
+    return `<option value="">ไม่ระบุ</option>` + state.members.filter(m => !m.left_at)
+      .map(m => `<option value="${m.id}" ${sel === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
   }
 
-  function updateCkFloat() {
-    let f = document.getElementById('ck-float');
+  function openPresetPicker() {
+    const have = new Set((state.checklist || []).map(x => x.title.trim()));
     const n = state.ckPick.size;
-    if (!n || state.activeTab !== 'itinerary' || !document.getElementById('ck-card')) { if (f) f.style.display = 'none'; return; }
-    if (!f) { f = document.createElement('div'); f.id = 'ck-float'; f.className = 'ck-pickbar float'; document.body.appendChild(f); }
-    f.style.display = 'flex';
-    f.innerHTML = `<button type="button" class="btn btn-primary btn-sm" onclick="window.TripApp.ckAddPicked()">+ เพิ่มที่เลือก (${n})</button>
-      <button type="button" class="btn btn-glass btn-sm" onclick="window.TripApp.ckPickClear()">ล้าง</button>`;
+    const groups = CK_PRESETS.map(([g, items], gi) => {
+      const left = items.filter(t => !have.has(t));
+      if (!left.length) return '';
+      return `<div class="ck-group"><div class="ck-gtitle">${g}</div>
+        <div class="ck-chips">${left.map(t => `<button type="button" class="ck-p ${state.ckPick.has(t) ? 'on' : ''}" data-t="${esc(t)}">${state.ckPick.has(t) ? '✓ ' : ''}${esc(t)}</button>`).join('')}</div></div>`;
+    }).join('');
+    openModal('📋 เลือกของที่ต้องเตรียม', `
+      ${groups || '<div class="ov-empty">เพิ่มรายการแนะนำครบแล้ว</div>'}
+      <div class="field" style="margin-top:14px;"><label>ใครรับผิดชอบ</label>
+        <select class="input" id="ckp-who">${ckMemberOpts(state.ckWho || '')}</select></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button type="button" class="btn btn-glass" onclick="window.TripApp.closeModal()">ปิด</button>
+        <button type="button" class="btn btn-primary" id="ckp-add" ${n ? '' : 'disabled'}>เพิ่มที่เลือก (${n})</button>
+      </div>`);
+    $$('#modal-body .ck-p').forEach(b => b.onclick = () => {
+      const t = b.dataset.t;
+      if (state.ckPick.has(t)) state.ckPick.delete(t); else state.ckPick.add(t);
+      b.classList.toggle('on', state.ckPick.has(t));
+      b.textContent = (state.ckPick.has(t) ? '✓ ' : '') + t;
+      const k = state.ckPick.size, btn = $('#ckp-add');
+      btn.disabled = !k; btn.textContent = `เพิ่มที่เลือก (${k})`;
+    });
+    $('#ckp-who').onchange = (e) => { state.ckWho = e.target.value; };
+    $('#ckp-add').onclick = async () => {
+      const titles = [...state.ckPick]; if (!titles.length) return;
+      const who = $('#ckp-who').value || null;
+      const rows = titles.map(t => ({ trip_id: state.currentTripId, title: t, assignee: who }));
+      if (await ckWrite(state.sb.from('trip_checklist').insert(rows), `เพิ่ม ${titles.length} รายการแล้ว`)) {
+        state.ckPick.clear(); closeModal(); await reloadChecklist();
+      }
+    };
   }
 
   function checklistHtml() {
-    const list = state.checklist || [];
-    const done = list.filter(x => x.done).length;
+    const all = state.checklist || [];
+    const done = all.filter(x => x.done).length;
     const canWrite = !viewer() && !state.offline;
-    const members = state.members.filter(m => !m.left_at);
-    const opts = (sel) => `<option value="">ไม่ระบุคน</option>` + members.map(m => `<option value="${m.id}" ${sel === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
+    const me = (state.members || []).find(m => m.user_id && state.user && m.user_id === state.user.id);
+    const f = state.ckFilter || 'all';
+    let list = all;
+    if (f === 'mine' && me) list = all.filter(x => x.assignee === me.id);
+    if (f === 'none') list = all.filter(x => !x.assignee);
+    const todo = list.filter(x => !x.done), got = list.filter(x => x.done);
+    const editing = canWrite && state.ckEdit;
+    const nameOf = (id) => state.members.find(m => m.id === id)?.name || '';
+    const row = (x) => {
+      const delOk = canWrite && canEditRow(x);
+      const sel = state.ckSel.has(x.id);
+      if (editing) {
+        return `<label class="ck-row ${delOk ? '' : 'locked'} ${sel ? 'sel' : ''}">
+          <input type="checkbox" ${sel ? 'checked' : ''} ${delOk ? '' : 'disabled'} onchange="window.TripApp.ckSelect('${x.id}', this.checked)" />
+          <span class="ck-title">${esc(x.title)}</span><span class="ck-who-txt">${esc(nameOf(x.assignee))}</span></label>`;
+      }
+      return `<div class="ck-row ${x.done ? 'done' : ''}">
+        <input type="checkbox" ${x.done ? 'checked' : ''} ${canWrite ? '' : 'disabled'} onchange="window.TripApp.ckToggle('${x.id}', this.checked)" />
+        <span class="ck-title">${esc(x.title)}</span>
+        ${canWrite ? `<select class="ck-who ${x.assignee ? '' : 'none'}" title="ใครรับผิดชอบ" onchange="window.TripApp.ckAssign('${x.id}', this.value)">${ckMemberOpts(x.assignee)}</select>`
+          : (x.assignee ? `<span class="ck-who-txt">${esc(nameOf(x.assignee))}</span>` : '')}
+      </div>`;
+    };
+    const showDone = state.ckShowDone;
+    const filters = me && all.length ? `<div class="ck-filter">
+        ${[['all', 'ทั้งหมด'], ['mine', 'ของฉัน'], ['none', 'ยังไม่มีคนรับ']].map(([k, t]) => `<button type="button" class="${f === k ? 'on' : ''}" onclick="window.TripApp.ckSetFilter('${k}')">${t}</button>`).join('')}
+      </div>` : '';
     return `<div class="card glass ck-card" id="ck-card">
-      <div class="section-header"><div class="section-title">🎒 ของที่ต้องเตรียม (${done}/${list.length})</div></div>
-      ${canWrite ? `<form class="ck-add" id="ck-add" onsubmit="event.preventDefault();window.TripApp.ckAdd();">
-        <input class="input" id="ck-title" maxlength="200" placeholder="พิมพ์เองถ้าไม่มีในรายการด้านล่าง" />
-        <select class="input" id="ck-who" onchange="state.ckWho=this.value">${opts(state.ckWho || '')}</select>
-        <button type="submit" class="btn btn-primary btn-sm">+ เพิ่ม</button></form>
-        ${presetsHtml(list)}` : ''}
-      ${list.length === 0 ? '<div class="ov-empty">ยังไม่มีรายการ เพิ่มของที่ต้องเตรียมและเลือกได้ว่าใครรับผิดชอบ</div>'
-        : list.map(x => `<div class="ck-row ${x.done ? 'done' : ''}">
-          <input type="checkbox" ${x.done ? 'checked' : ''} ${canWrite ? '' : 'disabled'} onchange="window.TripApp.ckToggle('${x.id}', this.checked)" />
-          <span class="ck-title">${esc(x.title)}</span>
-          ${canWrite ? `<select class="input" onchange="window.TripApp.ckAssign('${x.id}', this.value)">${opts(x.assignee)}</select>`
-            : `<span class="hint">${esc(state.members.find(m => m.id === x.assignee)?.name || '')}</span>`}
-          ${canWrite && canEditRow(x) ? `<button type="button" class="btn btn-danger-soft btn-sm" onclick="window.TripApp.ckDelete('${x.id}')">ลบ</button>` : ''}
-        </div>`).join('')}
+      <div class="section-header" style="flex-wrap:wrap;gap:8px;">
+        <div class="section-title">🎒 ของที่ต้องเตรียม <span class="ck-count">${done}/${all.length}</span></div>
+        ${canWrite && all.length ? `<button type="button" class="btn btn-glass btn-sm" onclick="window.TripApp.ckEditToggle()">${editing ? 'เสร็จ' : 'ลบหลายรายการ'}</button>` : ''}
+      </div>
+      ${all.length ? `<div class="ck-bar"><span style="width:${Math.round(done / all.length * 100)}%"></span></div>` : ''}
+      ${editing ? `<div class="ck-editbar">
+          <button type="button" class="btn btn-glass btn-sm" onclick="window.TripApp.ckSelectDone()">เลือกที่เตรียมแล้ว</button>
+          <button type="button" class="btn btn-glass btn-sm" onclick="window.TripApp.ckSelectAll()">เลือกทั้งหมด</button>
+          <button type="button" class="btn btn-danger-soft btn-sm" ${state.ckSel.size ? '' : 'disabled'} onclick="window.TripApp.ckDeleteSelected()">ลบที่เลือก (${state.ckSel.size})</button>
+        </div>`
+      : canWrite ? `<form class="ck-add" id="ck-add" onsubmit="event.preventDefault();window.TripApp.ckAdd();">
+          <input class="input" id="ck-title" maxlength="200" placeholder="+ เพิ่มของ เช่น ขาตั้งกล้อง" />
+          <button type="button" class="btn btn-glass btn-sm" onclick="window.TripApp.ckOpenPresets()">📋 รายการแนะนำ</button>
+        </form>` : ''}
+      ${filters}
+      ${all.length === 0 ? '<div class="ov-empty">ยังไม่มีรายการ กด "รายการแนะนำ" เพื่อเลือกของที่มักลืม หรือพิมพ์เพิ่มเอง</div>'
+        : list.length === 0 ? '<div class="ov-empty">ไม่มีรายการในหมวดนี้</div>'
+        : `<div class="ck-list">${(editing ? list : todo).map(row).join('')}</div>
+          ${!editing && got.length ? `<button type="button" class="ck-done-toggle" onclick="window.TripApp.ckToggleDone()">${showDone ? '▾' : '▸'} เตรียมแล้ว ${got.length} รายการ</button>
+            ${showDone ? `<div class="ck-list">${got.map(row).join('')}</div>` : ''}` : ''}
+          ${!editing && !todo.length && got.length ? '<div class="ck-alldone">✅ เตรียมครบแล้ว</div>' : ''}`}
     </div>`;
   }
 
@@ -1526,27 +1585,25 @@
   const shareUrl = (tok) => `${location.origin}${location.pathname}?view=${tok}`;
 
   Object.assign(window.TripApp, {
-    ckPresetsToggle(open) { state.ckPresetsOpen = open; },
-    ckPickToggle(t) { if (state.ckPick.has(t)) state.ckPick.delete(t); else state.ckPick.add(t); renderAll(); },
-    ckPickGroup(gi) {
-      const have = new Set((state.checklist || []).map(x => x.title.trim()));
-      const items = CK_PRESETS[gi][1].filter(t => !have.has(t));
-      const all = items.every(t => state.ckPick.has(t));
-      items.forEach(t => { if (all) state.ckPick.delete(t); else state.ckPick.add(t); });
-      renderAll();
-    },
-    ckPickClear() { state.ckPick.clear(); renderAll(); },
-    async ckAddPicked() {
-      const titles = [...state.ckPick];
-      if (!titles.length) return;
-      const who = $('#ck-who')?.value || null;
-      const rows = titles.map(t => ({ trip_id: state.currentTripId, title: t, assignee: who }));
-      if (await ckWrite(state.sb.from('trip_checklist').insert(rows), `เพิ่ม ${titles.length} รายการแล้ว`)) { state.ckPick.clear(); state.ckPresetsOpen = true; await reloadChecklist(); }
+    ckOpenPresets() { openPresetPicker(); },
+    ckSetFilter(k) { state.ckFilter = k; renderAll(); },
+    ckToggleDone() { state.ckShowDone = !state.ckShowDone; renderAll(); },
+    ckEditToggle() { state.ckEdit = !state.ckEdit; state.ckSel.clear(); renderAll(); },
+    ckSelect(id, on) { if (on) state.ckSel.add(id); else state.ckSel.delete(id); renderAll(); },
+    ckSelectDone() { (state.checklist || []).filter(x => x.done && canEditRow(x)).forEach(x => state.ckSel.add(x.id)); renderAll(); },
+    ckSelectAll() { (state.checklist || []).filter(x => canEditRow(x)).forEach(x => state.ckSel.add(x.id)); renderAll(); },
+    async ckDeleteSelected() {
+      const ids = [...state.ckSel]; if (!ids.length) return;
+      if (!confirm(`ลบ ${ids.length} รายการ?`)) return;
+      if (await ckWrite(state.sb.from('trip_checklist').delete().in('id', ids), `ลบ ${ids.length} รายการแล้ว`)) {
+        state.ckSel.clear(); state.ckEdit = false; await reloadChecklist();
+      }
     },
     async ckAdd() {
       const t = ($('#ck-title')?.value || '').trim();
       if (!t) return toast('พิมพ์ชื่อของที่ต้องเตรียมก่อน');
-      const who = $('#ck-who')?.value || null;
+      const me = (state.members || []).find(m => m.user_id && state.user && m.user_id === state.user.id);
+      const who = state.ckFilter === 'mine' && me ? me.id : null;
       if (await ckWrite(state.sb.from('trip_checklist').insert({ trip_id: state.currentTripId, title: t, assignee: who }))) await reloadChecklist();
     },
     async ckToggle(id, done) {

@@ -301,7 +301,7 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     r.route = [...d.querySelectorAll('.it-route')].map(a=>decodeURIComponent(a.href).replace(/.*destination=/,''));
     r.wxSlots = d.querySelectorAll('.it-wx[data-day]').length;
     r.ckRows = d.querySelectorAll('.ck-row').length; r.ckHead = d.querySelector('#ck-card .section-title').textContent;
-    d.querySelector('#ck-title').value = 'ถุงนอน'; d.querySelector('#ck-who').value='M2';
+    d.querySelector('#ck-title').value = 'ถุงนอน';
     await w.TripApp.ckAdd(); await sleep(40);
     r.ins = calls.ops.filter(o=>o.table==='trip_checklist'&&o.op==='insert').map(o=>o.payload);
     await w.TripApp.ckToggle('C1', true); await sleep(30);
@@ -367,13 +367,20 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
   await scenario('v10 checklist presets', v10(), async (w, calls) => {
     w.TripApp.setTab('itinerary'); await sleep(60);
     const d = w.document, r = {};
-    r.open = d.querySelector('.ck-presets').open; r.groups = d.querySelectorAll('.ck-group').length; r.chips = d.querySelectorAll('.ck-p').length;
-    r.hasTentChip = [...d.querySelectorAll('.ck-p')].some(b=>b.dataset.t==='เต็นท์');
-    w.TripApp.ckPickToggle('ถุงนอน'); w.TripApp.ckPickToggle('พาวเวอร์แบงก์'); w.TripApp.ckPickGroup(2);
-    r.btn = d.querySelector('.ck-pickbar .btn-primary').textContent;
-    d.querySelector('#ck-who').value = 'M2';
-    await w.TripApp.ckAddPicked(); await sleep(40);
+    r.inlinePresets = d.querySelectorAll('#ck-card .ck-p').length;
+    r.doneToggle = d.querySelector('.ck-done-toggle')?.textContent; r.visibleRows = d.querySelectorAll('#ck-card .ck-row').length;
+    w.TripApp.ckOpenPresets(); await sleep(20);
+    r.groups = d.querySelectorAll('#modal-body .ck-group').length; r.chips = d.querySelectorAll('#modal-body .ck-p').length;
+    r.hasTentChip = [...d.querySelectorAll('#modal-body .ck-p')].some(b=>b.dataset.t==='เต็นท์');
+    d.querySelector('#modal-body .ck-p[data-t="ถุงนอน"]').click(); d.querySelector('#modal-body .ck-p[data-t="พาวเวอร์แบงก์"]').click();
+    r.btn = d.querySelector('#ckp-add').textContent;
+    d.querySelector('#ckp-who').value = 'M2';
+    d.querySelector('#ckp-add').click(); await sleep(60);
     const op = calls.ops.find(o=>o.table==='trip_checklist'&&o.op==='insert'); r.inserted = op && op.payload.length; r.who = op && op.payload[0].assignee;
+    w.TripApp.ckEditToggle(); await sleep(20); w.TripApp.ckSelectDone(); await sleep(20);
+    r.delBtn = d.querySelector('.ck-editbar .btn-danger-soft').textContent;
+    await w.TripApp.ckDeleteSelected(); await sleep(40);
+    r.del = calls.ops.filter(o=>o.table==='trip_checklist'&&o.op==='delete').length;
     return r;
   });
 

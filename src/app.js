@@ -2,7 +2,7 @@
 (function () {
   var parts = ['tb-core.js', 'tb-account.js', 'tb-trip.js', 'tb-stays.js'];
   for (var i = 0; i < parts.length; i++) {
-    document.write('<script src="./' + parts[i] + '?v=20261220a"><' + '/script>');
+    document.write('<script src="./' + parts[i] + '?v=20261220b"><' + '/script>');
   }
 
   try {
