@@ -450,6 +450,10 @@
     .sh-opt .e { font-size:1.6rem; }
     .sh-opt .t { font-weight:700; }
     .sh-opt .d { font-size:.82rem; color: var(--text-muted); }
+    .inv-box { margin-top:12px; padding:12px; border-radius:16px; background:rgba(99,102,241,.06); }
+    .inv-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    .inv-actions .btn { text-decoration:none; }
+    .inv-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid rgba(99,102,241,.1); }
     .idea-vote { white-space: nowrap; }
     .idea-vote.on { background: var(--accent-primary) !important; color:#fff !important; }
   `;
@@ -465,12 +469,108 @@
       return openModal('แชร์ทริป', '<p>เฉพาะเจ้าของทริปหรือ Admin ที่เพิ่มสมาชิกหรือสร้างลิงก์ให้คนนอกดูได้ ติดต่อเจ้าของทริปครับ</p>');
     }
     openModal('แชร์ทริป', `
-      <button type="button" class="sh-opt" id="sh-add"><span class="e">👥</span><span><div class="t">เพิ่มสมาชิกเข้าทริป</div><div class="d">เลือกจากผู้ใช้ในระบบ เข้ามาเพิ่ม/แก้รายการได้ตามสิทธิ์</div></span></button>
+      <button type="button" class="sh-opt" id="sh-invite"><span class="e">💌</span><span><div class="t">ลิงก์เชิญเพื่อนเข้าทริป</div><div class="d">ส่งทาง LINE ได้ เพื่อนกดแล้วเข้าทริปทันที ยังไม่มีบัญชีก็สมัครต่อได้เลย</div></span></button>
+      <button type="button" class="sh-opt" id="sh-add"><span class="e">👥</span><span><div class="t">เพิ่มคนที่เคยร่วมทริป</div><div class="d">เลือกจากรายชื่อ เข้ามาเพิ่ม/แก้รายการได้ตามสิทธิ์</div></span></button>
       ${isTripOwner(trip) ? `<button type="button" class="sh-opt" id="sh-view"><span class="e">🔗</span><span><div class="t">ลิงก์ให้คนนอกดูตาราง${trip.share_token ? ' (เปิดอยู่)' : ''}</div><div class="d">ครอบครัว/เพื่อนดูตารางเที่ยวได้โดยไม่ต้องล็อกอิน ไม่เห็นรายจ่าย</div></span></button>` : ''}`);
+    $('#sh-invite').onclick = () => openInviteModal();
     $('#sh-add').onclick = () => { closeModal(); window.TripApp.setTab('members'); setTimeout(() => window.TripApp.openMemberModal(), 50); };
     if ($('#sh-view')) $('#sh-view').onclick = () => window.TripApp.openShareView();
   }
   window.TripApp.openShareMenu = openShareMenu;
+
+  // ---------- ลิงก์เชิญเข้าทริป ----------
+  const inviteUrl = (tok) => location.origin + location.pathname + '?invite=' + tok;
+  const INV_ACCESS = { member: 'สมาชิก (เพิ่ม/แก้รายการได้)', viewer: 'ดูอย่างเดียว' };
+
+  function fmtExpire(ts) {
+    try { return new Date(ts).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; }
+  }
+
+  function openInviteModal() {
+    const trip = currentTrip(); if (!trip) return;
+    if (!(isAdmin() || isTripOwner(trip))) return toast('เฉพาะเจ้าของทริปเท่านั้นที่สร้างลิงก์เชิญได้');
+    const o = state.inviteOpt = state.inviteOpt || { access: 'member', days: 7 };
+    openModal('💌 ลิงก์เชิญเพื่อนเข้าทริป', `
+      <div class="field"><label>คนที่กดลิงก์จะได้สิทธิ์</label>
+        <div class="sp-seg" id="inv-access">
+          <button type="button" data-v="member" class="${o.access === 'member' ? 'on' : ''}">✏️ สมาชิก</button>
+          <button type="button" data-v="viewer" class="${o.access === 'viewer' ? 'on' : ''}">👀 ดูอย่างเดียว</button>
+        </div></div>
+      <div class="field"><label>ลิงก์ใช้ได้นาน</label>
+        <div class="sp-seg" id="inv-days">
+          ${[1, 7, 30].map(d => `<button type="button" data-v="${d}" class="${o.days === d ? 'on' : ''}">${d} วัน</button>`).join('')}
+        </div></div>
+      <button type="button" class="btn btn-primary" id="inv-create" style="width:100%;">สร้างลิงก์เชิญ</button>
+      <div id="inv-result"></div>
+      <h4 style="margin:18px 0 8px;">ลิงก์ที่ยังใช้ได้</h4>
+      <div id="inv-list" class="muted" style="font-size:.9rem;">กำลังโหลด...</div>`);
+    $$('#inv-access button').forEach(b => b.onclick = () => { o.access = b.dataset.v; $$('#inv-access button').forEach(x => x.classList.toggle('on', x === b)); });
+    $$('#inv-days button').forEach(b => b.onclick = () => { o.days = Number(b.dataset.v); $$('#inv-days button').forEach(x => x.classList.toggle('on', x === b)); });
+    $('#inv-create').onclick = async () => {
+      const btn = $('#inv-create'); btn.disabled = true;
+      const { data, error } = await state.sb.rpc('create_trip_invite', { p_trip_id: trip.id, p_access: o.access, p_days: o.days, p_max_uses: null });
+      btn.disabled = false;
+      if (error) return toast('สร้างลิงก์ไม่สำเร็จ: ' + authErrorText(error));
+      showInviteResult(trip, data);
+      loadInviteList(trip);
+    };
+    loadInviteList(trip);
+  }
+
+  function inviteMessage(trip, url) {
+    return `ชวนเข้าทริป "${trip.name}" บน TripBuddy 🧳\nกดลิงก์นี้เพื่อเข้าร่วม (ยังไม่มีบัญชีก็สมัครได้เลย)\n${url}`;
+  }
+
+  function showInviteResult(trip, inv) {
+    const box = $('#inv-result'); if (!box || !inv) return;
+    const url = inviteUrl(inv.token);
+    box.innerHTML = `
+      <div class="inv-box">
+        <input class="input" id="inv-url" readonly value="${esc(url)}" onclick="this.select()" />
+        <div class="hint">${esc(INV_ACCESS[inv.access] || '')} • หมดอายุ ${esc(fmtExpire(inv.expires_at))}</div>
+        <div class="inv-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="inv-copy">📋 คัดลอกลิงก์</button>
+          <a class="btn btn-glass btn-sm" target="_blank" rel="noopener" href="https://line.me/R/msg/text/?${encodeURIComponent(inviteMessage(trip, url))}">💬 ส่งทาง LINE</a>
+          ${navigator.share ? '<button type="button" class="btn btn-glass btn-sm" id="inv-share">📤 แชร์</button>' : ''}
+        </div>
+      </div>`;
+    $('#inv-copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(inviteMessage(trip, url)); toast('คัดลอกข้อความเชิญแล้ว วางในแชทได้เลย'); }
+      catch (_) { $('#inv-url').select(); toast('กดค้างที่ลิงก์เพื่อคัดลอก'); }
+    };
+    if ($('#inv-share')) $('#inv-share').onclick = () => navigator.share({ title: 'ชวนเข้าทริป ' + trip.name, text: inviteMessage(trip, url).replace(url, '').trim(), url }).catch(() => {});
+  }
+
+  async function loadInviteList(trip) {
+    const box = $('#inv-list'); if (!box) return;
+    const { data, error } = await state.sb.from('trip_invites')
+      .select('id, token, access, expires_at, uses, max_uses, revoked_at, created_at')
+      .eq('trip_id', trip.id).is('revoked_at', null).gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false });
+    if (!$('#inv-list')) return;
+    if (error) { box.textContent = 'โหลดลิงก์ไม่สำเร็จ'; return; }
+    if (!data || !data.length) { box.textContent = 'ยังไม่มีลิงก์ที่ใช้ได้'; return; }
+    box.className = '';
+    box.innerHTML = data.map(v => `
+      <div class="inv-row">
+        <div><div style="font-weight:600;">${esc(INV_ACCESS[v.access] || v.access)}</div>
+          <div class="hint">ใช้ไป ${v.uses} ครั้ง • หมดอายุ ${esc(fmtExpire(v.expires_at))}</div></div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-glass btn-sm" data-show="${esc(v.id)}">แสดง</button>
+          <button type="button" class="btn btn-danger-soft btn-sm" data-revoke="${esc(v.id)}">ยกเลิก</button>
+        </div>
+      </div>`).join('');
+    $$('#inv-list [data-show]').forEach(b => b.onclick = () => showInviteResult(trip, data.find(x => x.id === b.dataset.show)));
+    $$('#inv-list [data-revoke]').forEach(b => b.onclick = async () => {
+      if (!confirm('ยกเลิกลิงก์นี้? คนที่ยังไม่ได้กดจะเข้าทริปด้วยลิงก์นี้ไม่ได้อีก')) return;
+      const { error: e2 } = await state.sb.rpc('revoke_trip_invite', { p_invite_id: b.dataset.revoke });
+      if (e2) return toast('ยกเลิกไม่สำเร็จ: ' + authErrorText(e2));
+      toast('ยกเลิกลิงก์แล้ว');
+      const r = $('#inv-result'); if (r) r.innerHTML = '';
+      loadInviteList(trip);
+    });
+  }
+  window.TripApp.openInviteModal = openInviteModal;
 
   // ---------- 8) ส่งออกเมนูเดียว ----------
   window.TripApp.openExport = function () {

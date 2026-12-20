@@ -14,7 +14,7 @@ async function scenario(name, cfg, fn) {
   function builder(table) {
     const st = { table, op: 'select', filters: {} };
     const b = {};
-    ['select','eq','order','limit','in','neq'].forEach(m => b[m] = (...a) => { if (m==='select' && st.op!=='select') st.ret=true; if (m==='eq') st.filters[a[0]]=a[1]; return b; });
+    ['select','eq','order','limit','in','neq','is','gt'].forEach(m => b[m] = (...a) => { if (m==='select' && st.op!=='select') st.ret=true; if (m==='eq') st.filters[a[0]]=a[1]; return b; });
     b.insert = (p) => { st.op='insert'; st.payload=p; calls.ops.push(st); return b; };
     b.update = (p) => { st.op='update'; st.payload=p; calls.ops.push(st); return b; };
     b.delete = () => { st.op='delete'; calls.ops.push(st); return b; };
@@ -34,7 +34,10 @@ async function scenario(name, cfg, fn) {
     auth: {
       getSession: async () => ({ data: { session } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } }),
-      signInWithPassword: async () => ({ error: null }),
+      signInWithPassword: async (a) => { calls.signin = (calls.signin||[]).concat([a]); return { error: null }; },
+      signUp: async (a) => { calls.signup = a; return cfg.signUpResult || { data: { user: { identities: [{}] }, session: null }, error: null }; },
+      resetPasswordForEmail: async (e, o) => { calls.reset = [e, o]; return { error: null }; },
+      updateUser: async (a) => { calls.updated = a; return { error: null }; },
       signOut: async () => { session = null; return {}; }
     },
     rpc: async (n, a) => { calls.rpc.push([n, a]); const r = cfg.rpc?.[n]; return r ? (typeof r==='function'? r(a): r) : { data: null, error: null }; },
@@ -109,7 +112,7 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     return { defMembers, payload: mem && mem.payload.map(p=>({name:p.name,user_id:p.user_id})) };
   });
   await scenario('inactive user rejected', { ...base('member'), tables: { ...base('member').tables, profiles:[{ id:'U1', username:'a', display_name:'A', role:'member', is_active:false }] } }, async (w) => {
-    return { toast: [...w.document.querySelectorAll('.toast')].map(x=>x.textContent), loginShown: w.document.body.textContent.includes('เข้าสู่ระบบ TripBuddy') };
+    return { toast: [...w.document.querySelectorAll('.toast')].map(x=>x.textContent), loginShown: !!w.document.querySelector('#login-form') };
   });
 
   const expPriv = [{ ...expenses[1], bill_image_url:'sb:T1/bills/a.jpg' }, expenses[0]];
@@ -442,5 +445,82 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     d.querySelector('#it9-form input[name="kind"][value="stay"]').closest('label').click(); await sleep(80);
     r.afterStayClick = { tab: w.eval('state.activeTab'), stayForm: !!d.querySelector('#st-form') };
     return r;
+  });
+
+  // ===== สมัครสมาชิก / ลิงก์เชิญ =====
+  const anon = (extra = {}) => ({ user: null, tables: {}, rpc: { has_admin:{data:true,error:null}, get_signup_settings:{data:{signup_enabled:true},error:null}, ...extra.rpc }, url: extra.url, signUpResult: extra.signUpResult });
+  const q = (w, s) => w.document.querySelector(s);
+  const fill = (w, form, vals) => { for (const [k, v] of Object.entries(vals)) q(w, `${form} [name="${k}"]`).value = v; };
+  const submit = async (w, form) => { q(w, form).dispatchEvent(new w.Event('submit', { cancelable: true })); await sleep(60); };
+
+  await scenario('S1 gate + email signup', anon(), async (w, calls) => {
+    const r = {};
+    r.tabs = [...w.document.querySelectorAll('.auth-tabs button')].map(b => b.textContent);
+    r.loginLabel = q(w, '#login-form label').textContent;
+    q(w, '.auth-tabs [data-mode="signup"]').click(); await sleep(60);
+    r.methods = [...w.document.querySelectorAll('.auth-method button')].map(b => b.textContent);
+    fill(w, '#signup-form', { display_name: 'เจษ', email: 'Jad@Example.com', password: 'secret1', password2: 'secret1' });
+    await submit(w, '#signup-form');
+    r.signup = calls.signup && { email: calls.signup.email, dn: calls.signup.options.data.display_name, redirect: calls.signup.options.emailRedirectTo };
+    r.sent = /ยืนยันอีเมล/.test(w.document.querySelector('#tab-content').textContent);
+    return r;
+  });
+
+  await scenario('S2 username signup', anon({ rpc: { self_signup_local: { data: { username: 'newbie' }, error: null } } }), async (w, calls) => {
+    q(w, '.auth-tabs [data-mode="signup"]').click(); await sleep(60);
+    q(w, '.auth-method [data-method="username"]').click(); await sleep(60);
+    fill(w, '#signup-form', { display_name: 'นิว', username: 'NewBie', password: 'secret1', password2: 'secret1' });
+    await submit(w, '#signup-form');
+    return { rpc: calls.rpc.find(c => c[0] === 'self_signup_local'), signin: calls.signin && calls.signin[0].email };
+  });
+
+  await scenario('S3 login email + mismatch + forgot', anon(), async (w, calls) => {
+    fill(w, '#login-form', { username: 'Jad@Example.com', password: 'x' });
+    await submit(w, '#login-form');
+    const r = { loginEmail: calls.signin && calls.signin[0].email };
+    q(w, '[data-mode="forgot"]').click(); await sleep(60);
+    fill(w, '#forgot-form', { email: 'jad@example.com' });
+    await submit(w, '#forgot-form');
+    r.reset = calls.reset && calls.reset[0]; r.redirect = calls.reset && calls.reset[1].redirectTo;
+    return r;
+  });
+
+  await scenario('S4 invite banner (logged out)', anon({ url: 'https://x.test/?invite=abcdef0123456789abcdef01', rpc: { get_trip_invite: { data: { status: 'ok', trip_name: 'น่าน', inviter: 'Bumbim', access: 'member' }, error: null } } }), async (w, calls) => {
+    const t = q(w, '.auth-invite')?.textContent || '';
+    const r = { banner: /Bumbim/.test(t) && /น่าน/.test(t), defaultMode: q(w, '.auth-tabs .on')?.textContent };
+    fill(w, '#signup-form', { display_name: 'A', email: 'a@b.co', password: 'secret1', password2: 'secret1' });
+    await submit(w, '#signup-form');
+    r.redirect = calls.signup && calls.signup.options.emailRedirectTo;
+    return r;
+  });
+
+  await scenario('S5 invite expired banner', anon({ url: 'https://x.test/?invite=abcdef0123456789abcdef01', rpc: { get_trip_invite: { data: { status: 'expired' }, error: null } } }), async (w) => {
+    return { bad: q(w, '.auth-invite.bad')?.textContent.includes('หมดอายุ'), stored: w.localStorage.getItem('tripbuddy_invite') };
+  });
+
+  await scenario('S6 invite accepted when logged in', { ...base('member'), url: 'https://x.test/?invite=abcdef0123456789abcdef01', rpc: { ...base('member').rpc, accept_trip_invite: { data: { status: 'joined', trip_id: 'T1' }, error: null } } }, async (w, calls) => {
+    await sleep(100);
+    return { accepted: calls.rpc.filter(c => c[0] === 'accept_trip_invite').map(c => c[1].p_token), url: w.location.search, stored: w.localStorage.getItem('tripbuddy_invite'), trip: w.eval('state.currentTripId') };
+  });
+
+  await scenario('S7 owner creates invite', ownerCfg({ rpc: { create_trip_invite: { data: { id: 'I1', token: 'feedface00112233', access: 'viewer', expires_at: '2026-12-27T00:00:00Z' }, error: null } } }), async (w, calls) => {
+    const d = w.document;
+    d.querySelector('#btn-share-trip').click(); await sleep(20);
+    const opts = [...d.querySelectorAll('.sh-opt .t')].map(x => x.textContent);
+    d.querySelector('#sh-invite').click(); await sleep(30);
+    d.querySelector('#inv-access [data-v="viewer"]').click();
+    d.querySelector('#inv-days [data-v="30"]').click();
+    d.querySelector('#inv-create').click(); await sleep(60);
+    return { opts, rpc: calls.rpc.find(c => c[0] === 'create_trip_invite')?.[1], url: d.querySelector('#inv-url')?.value, line: !!d.querySelector('.inv-actions a[href*="line.me"]') };
+  });
+
+  await scenario('S8 signup disabled', anon({ rpc: { get_signup_settings: { data: { signup_enabled: false }, error: null } } }), async (w) => {
+    return { tabs: w.document.querySelectorAll('.auth-tabs').length, hint: /ติดต่อผู้ดูแลระบบ/.test(q(w, '#login-form').textContent) };
+  });
+
+  await scenario('S9 admin signup toggle', base('admin'), async (w, calls) => {
+    w.TripApp.openUserAdmin ? w.TripApp.openUserAdmin() : w.eval('openUserAdmin()'); await sleep(80);
+    const b = q(w, '#btn-toggle-signup'); const txt = b && b.textContent; b && b.click(); await sleep(40);
+    return { txt, rpc: calls.rpc.find(c => c[0] === 'admin_set_signup_enabled')?.[1] };
   });
 })();

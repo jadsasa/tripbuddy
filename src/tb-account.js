@@ -219,6 +219,8 @@
   function pickerModal() {
     const trip = currentTrip();
     openModal('เพิ่มสมาชิกในทริป', `
+      ${canManage() ? `<button type="button" class="sh-opt" id="pick-invite"><span class="e">💌</span><span><div class="t">ส่งลิงก์เชิญเพื่อน</div><div class="d">เพื่อนกดลิงก์แล้วเข้าทริปได้เลย ถ้ายังไม่มีบัญชีก็สมัครต่อได้ทันที</div></span></button>
+      <div class="muted" style="font-size:.85rem;margin:4px 0 10px;">หรือเลือกจากคนที่เคยร่วมทริปกับคุณ</div>` : ''}
       <div class="field" id="pick-access-wrap" style="display:none;margin-bottom:10px;">
         <label>สิทธิ์ของผู้ที่เพิ่ม</label>
         <select class="input" id="pick-access">
@@ -231,6 +233,7 @@
         <button type="button" class="btn btn-glass" onclick="window.TripApp.closeModal()">ปิด</button>
         <button type="button" class="btn btn-primary" id="btn-add-picked" style="display:none;">เพิ่มผู้ใช้ที่เลือก</button>
       </div>`);
+    if ($('#pick-invite')) $('#pick-invite').onclick = () => window.TripApp.openInviteModal();
     const list = $('#pick-users');
     const note = (t) => { list.innerHTML = `<div class="muted" style="font-size:.9rem;">${t}</div>`; };
     if (!trip) return note('ยังไม่ได้เลือกทริป');
@@ -239,7 +242,7 @@
     state.sb.rpc('list_addable_users', { p_trip_id: trip.id }).then(({ data, error }) => {
       if (!$('#pick-users')) return;
       if (error) return note('โหลดรายชื่อไม่สำเร็จ: ' + esc(authErrorText(error)));
-      if (!Array.isArray(data) || !data.length) return note('ไม่มีผู้ใช้ที่ยังไม่ได้อยู่ในทริปนี้ (Admin เพิ่มผู้ใช้ใหม่ได้ที่ปุ่ม จัดการผู้ใช้)');
+      if (!Array.isArray(data) || !data.length) return note('ยังไม่มีคนที่เคยร่วมทริปให้เลือก ใช้ลิงก์เชิญด้านบนชวนเพื่อนได้เลย');
       list.innerHTML = data.map(u => `
         <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:6px 4px;">
           <input type="checkbox" class="pick-user" value="${esc(u.id)}" />
@@ -396,14 +399,14 @@
     const field = input.closest('.field');
     const ownName = state.profile?.display_name || 'ฉัน';
     field.innerHTML = `
-      <label>เชิญสมาชิกเข้าทริป (เลือกจากผู้ใช้ในระบบ)</label>
+      <label>เพิ่มคนที่เคยร่วมทริป (ไม่บังคับ)</label>
       <input type="hidden" name="initial_members" value="${esc(ownName)}" />
       <div id="trip-pick-list" class="muted" style="font-size:.9rem;max-height:180px;overflow:auto;">กำลังโหลดรายชื่อ...</div>
-      <div class="hint">คุณจะเป็นเจ้าของทริปโดยอัตโนมัติ เพิ่มสมาชิกทีหลังได้ที่แท็บสมาชิก • ผู้ใช้ใหม่ให้ Admin สร้างบัญชีให้ก่อน</div>`;
+      <div class="hint">คุณจะเป็นเจ้าของทริปโดยอัตโนมัติ เพิ่มสมาชิกทีหลังได้ที่แท็บสมาชิก • ชวนเพื่อนใหม่ด้วยลิงก์เชิญได้หลังสร้างทริป</div>`;
     state.sb.rpc('list_pickable_users').then(({ data, error }) => {
       const box = $('#trip-pick-list'); if (!box) return;
       if (error) { box.textContent = 'โหลดรายชื่อไม่สำเร็จ'; return; }
-      if (!data || !data.length) { box.textContent = 'ยังไม่มีผู้ใช้อื่นในระบบ'; return; }
+      if (!data || !data.length) { box.textContent = 'ยังไม่มีคนที่เคยร่วมทริป (ชวนเพื่อนด้วยลิงก์เชิญหลังสร้างทริป)'; return; }
       box.className = '';
       box.innerHTML = data.map(u => `
         <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:4px 2px;">

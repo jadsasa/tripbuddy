@@ -1082,3 +1082,13 @@ html, body {
   .ov-kpi .kpi-icon { width: 34px; height: 34px; }
   .ov-kpi .kpi-value { font-size: 1.15rem; }
 }
+
+/* ===== เข้าสู่ระบบ / สมัครสมาชิก / ลิงก์เชิญ ===== */
+.auth-card .sp-seg { margin: 0 0 14px; }
+.auth-card .auth-method { background: rgba(236,72,153,.07); }
+.auth-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.auth-link { background: none; border: none; padding: 4px 0; font-family: inherit; font-size: .88rem; color: var(--accent-primary); cursor: pointer; font-weight: 600; }
+.auth-link:hover { text-decoration: underline; }
+.auth-invite { text-align: left; padding: 12px 14px; border-radius: var(--radius-md); background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.25); margin-bottom: 14px; line-height: 1.6; }
+.auth-invite.bad { background: rgba(239,68,68,.08); border-color: rgba(239,68,68,.25); }
+.auth-admin-signup { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-md); background: rgba(99,102,241,.06); margin-bottom: 16px; }
