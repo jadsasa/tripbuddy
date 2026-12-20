@@ -86,7 +86,7 @@
       <div class="th-sec"><h4>ความโค้งมุม</h4>${seg('radius', Object.keys(RADIUS_LABEL).map(k => [k, RADIUS_LABEL[k]]), st.radius)}</div>
 
       <div class="th-sec"><h4>สีประจำทริป</h4>${seg('tripColor', [['on', 'ใช้สีของทริป'], ['off', 'ใช้สีธีมเสมอ']], st.tripColor)}
-        <div class="th-note">${T.tripAccent() ? `ทริปนี้ตั้งสีไว้ <span class="th-dot" style="background:${escH(T.tripAccent())}"></span> ` : 'ทริปนี้ยังไม่ได้ตั้งสี '}• เจ้าของทริปตั้งสีได้ที่ "แก้ไขข้อมูลทริป"</div></div>
+        <div class="th-note">${T.tripAccent() ? `ทริปนี้ตั้งสีไว้ <span class="th-dot" style="background:${escH(T.tripAccent())}"></span> ` : 'ทริปนี้ยังไม่ได้ตั้งสี '}• หัวหน้าทริปตั้งสีได้ที่ "แก้ไขข้อมูลทริป"</div></div>
 
       <div class="th-sec"><h4>เอฟเฟกต์ (เบลอ/พื้นหลังเคลื่อนไหว)</h4>${seg('fx', [['auto', 'อัตโนมัติ'], ['full', 'เต็ม'], ['lite', 'ลดเอฟเฟกต์']], st.fx)}
         <div class="th-note">"ลดเอฟเฟกต์" ช่วยให้เลื่อนลื่นและประหยัดแบตบนมือถือรุ่นเก่า${st.fx === 'auto' ? (T.isLite() ? ' • ตอนนี้ลดให้อัตโนมัติแล้ว' : ' • ตอนนี้ใช้แบบเต็ม') : ''}</div></div>

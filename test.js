@@ -165,7 +165,7 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
   await scenario('v7 owner members tab', ownerCfg({ tables:{ trip_members:[...members, {id:'M3',trip_id:'T1',name:'Gone',user_id:'U3',left_at:'2026-12-10'}] } }), async (w, calls) => {
     w.TripApp.setTab('members'); await sleep(80);
     const d = w.document;
-    const r = { removeBtns: d.querySelectorAll('[onclick*="removeMember"]').length, accessSelects: d.querySelectorAll('.access-select').length, transferBtns: d.querySelectorAll('[onclick*="transferOwner"]').length, addBtn: !!d.querySelector('[onclick*="openMemberModal()"]'), leftSection: d.body.textContent.includes('ออกจากทริปแล้ว (1)'), leaveBtn: d.querySelectorAll('[onclick*="leaveTripNow"]').length };
+    const r = { removeBtns: d.querySelectorAll('[onclick*="removeMember"]').length, accessSelects: d.querySelectorAll('.access-select').length, transferBtns: d.querySelectorAll('[onclick*="openTransferOwner(\'"]').length, addBtn: !!d.querySelector('[onclick*="openMemberModal()"]'), leftSection: d.body.textContent.includes('ออกจากทริปแล้ว (1)'), leaveBtn: d.querySelectorAll('[onclick*="leaveTripNow"]').length };
     await w.TripApp.removeMember('M1'); await sleep(40);
     r.removeRpc = calls.rpc.filter(c=>c[0]==='remove_trip_member').length;
     return r;
@@ -586,5 +586,20 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     d.querySelector('#trip-form').dispatchEvent(new w.Event('submit', { cancelable: true })); await sleep(60);
     const up = calls.ops.find(o => o.table === 'trip_trips' && o.op === 'update');
     return { swatches: n, color: up && up.payload.theme_color };
+  });
+
+  await scenario('X1 transfer trip leader', ownerCfg({ rpc: { transfer_trip_ownership: { data: null, error: null }, leave_trip: { data: null, error: null } } }), async (w, calls) => {
+    w.TripApp.setTab('members'); await sleep(80);
+    const d = w.document, r = {};
+    r.headerBtn = !!d.querySelector('[onclick="window.TripApp.openTransferOwner()"]');
+    r.ownerTag = [...d.querySelectorAll('.tag')].map(t => t.textContent).find(t => t.includes('หัวหน้า'));
+    w.TripApp.openTransferOwner(); await sleep(20);
+    r.cands = [...d.querySelectorAll('.xfer-item .xfer-name')].map(x => x.textContent);
+    r.goDisabled = d.querySelector('#xfer-go').disabled;
+    d.querySelector('.xfer-item').click(); d.querySelector('#xfer-leave').checked = true;
+    w.confirm = () => true;
+    d.querySelector('#xfer-go').click(); await sleep(80);
+    r.rpc = calls.rpc.filter(c => ['transfer_trip_ownership', 'leave_trip'].includes(c[0])).map(c => c[0]);
+    return r;
   });
 })();

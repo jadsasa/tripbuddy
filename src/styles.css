@@ -1264,3 +1264,12 @@ html[data-tb-lite] *, html[data-tb-lite] *::before, html[data-tb-lite] *::after 
 .trip-color.on { box-shadow: 0 0 0 3px var(--text-primary); }
 .trip-color.none { background: repeating-linear-gradient(45deg, var(--surface-tint), var(--surface-tint) 4px, var(--surface-solid) 4px, var(--surface-solid) 8px); font-size: .7rem; color: var(--text-muted); }
 @media (max-width: 480px) { .more-sheet { grid-template-columns: 1fr; } }
+
+/* โอนหัวหน้าทริป */
+.xfer-list { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; }
+.xfer-item { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--radius-md); border: 1.5px solid rgba(var(--accent-rgb), .15);
+  background: var(--surface-solid); color: var(--text-primary); font-family: inherit; cursor: pointer; text-align: left; }
+.xfer-item.on { border-color: var(--accent-primary); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), .22); }
+.xfer-item .avatar { width: 38px; height: 38px; flex-shrink: 0; }
+.xfer-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xfer-leave { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-weight: 600; cursor: pointer; }

@@ -80,7 +80,7 @@
 // ===================== บทบาทสมาชิก (ป้ายแสดงผล): เลือกจากเมนูแทนการพิมพ์ =====================
 (function () {
   const origOpenMemberModal = openMemberModal;
-  const ROLE_PRESETS = ['สมาชิก', 'หัวหน้าทริป', 'คนขับรถ', 'ช่างภาพ', 'คนดูแลเงิน', 'คนจองที่พัก', 'ผู้นำทาง'];
+  const ROLE_PRESETS = ['สมาชิก', 'คนขับรถ', 'ช่างภาพ', 'คนดูแลเงิน', 'คนจองที่พัก', 'ผู้นำทาง'];
 
   // ช่อง "บทบาท" ตอนแก้ไขสมาชิก: เปลี่ยนจากพิมพ์เองเป็นเมนูเลือก
   function roleDropdown() {
@@ -110,14 +110,14 @@
 
 // ===================== จัดการสมาชิกแบบมีบัญชีเท่านั้น, สิทธิ์ 3 ระดับ, ออกจากทริป/โอนเจ้าของ, สร้างผู้ใช้หลายคน, ภาพรวมสมาชิก (Admin) =====================
 (function () {
-  const ACCESS_LABEL = { owner: 'เจ้าของทริป', member: 'สมาชิก', viewer: 'ผู้ดูอย่างเดียว' };
+  const ACCESS_LABEL = { owner: '👑 หัวหน้าทริป', member: 'สมาชิก', viewer: 'ผู้ดูอย่างเดียว' };
   const EXTRA_ERRORS = {
-    not_owner: 'เฉพาะเจ้าของทริปหรือผู้ดูแลระบบเท่านั้นที่ทำรายการนี้ได้',
+    not_owner: 'เฉพาะหัวหน้าทริปหรือผู้ดูแลระบบเท่านั้นที่ทำรายการนี้ได้',
     not_member: 'ผู้ใช้นี้ไม่ได้เป็นสมาชิกของทริป',
-    cannot_leave_as_owner: 'เจ้าของทริปออกจากทริปไม่ได้ ต้องโอนความเป็นเจ้าของให้สมาชิกคนอื่นก่อน',
-    cannot_change_owner: 'เปลี่ยนสิทธิ์ของเจ้าของทริปไม่ได้',
+    cannot_leave_as_owner: 'หัวหน้าทริปออกจากทริปไม่ได้ ต้องโอนหัวหน้าทริปให้สมาชิกคนอื่นก่อน',
+    cannot_change_owner: 'เปลี่ยนสิทธิ์ของหัวหน้าทริปไม่ได้',
     member_not_found: 'ไม่พบสมาชิกคนนี้',
-    cannot_remove_owner: 'ไม่สามารถนำเจ้าของทริปออกได้'
+    cannot_remove_owner: 'ไม่สามารถนำหัวหน้าทริปออกได้'
   };
 
   state.access = state.access || {};
@@ -237,7 +237,7 @@
     const list = $('#pick-users');
     const note = (t) => { list.innerHTML = `<div class="muted" style="font-size:.9rem;">${t}</div>`; };
     if (!trip) return note('ยังไม่ได้เลือกทริป');
-    if (!canManage()) return note('เฉพาะเจ้าของทริปหรือผู้ดูแลระบบ (Admin) เท่านั้นที่เพิ่มสมาชิกได้');
+    if (!canManage()) return note('เฉพาะหัวหน้าทริปหรือผู้ดูแลระบบ (Admin) เท่านั้นที่เพิ่มสมาชิกได้');
     note('กำลังโหลดรายชื่อผู้ใช้...');
     state.sb.rpc('list_addable_users', { p_trip_id: trip.id }).then(({ data, error }) => {
       if (!$('#pick-users')) return;
@@ -269,6 +269,11 @@
     return state.access[m.user_id] || (m.user_id === state.user?.id ? state.myRole : null) || 'member';
   }
 
+  function canTransfer() {
+    const meId = state.user?.id;
+    return !state.offline && (isAdmin() || (meId && state.access[meId] === 'owner'));
+  }
+
   window.renderMembers = function (container) {
     const active = state.members.filter(m => !m.left_at);
     const left = state.members.filter(m => m.left_at);
@@ -285,7 +290,7 @@
           actions.push(`<select class="input access-select" onchange="window.TripApp.setMemberAccess('${m.user_id}', this.value)">
             <option value="member" ${acc === 'member' ? 'selected' : ''}>สมาชิก</option>
             <option value="viewer" ${acc === 'viewer' ? 'selected' : ''}>ผู้ดูอย่างเดียว</option></select>`);
-          if (meId && state.access[meId] === 'owner') actions.push(`<button class="btn btn-glass btn-sm" onclick="window.TripApp.transferOwner('${m.user_id}')">โอนเจ้าของ</button>`);
+          if (canTransfer()) actions.push(`<button class="btn btn-glass btn-sm" onclick="window.TripApp.openTransferOwner('${m.user_id}')">👑 โอนหัวหน้าทริป</button>`);
         }
         if (manage && acc !== 'owner') actions.push(`<button class="btn btn-danger-soft btn-sm" onclick="window.TripApp.removeMember('${m.id}')">นำออก</button>`);
         if (mine && acc !== 'owner') actions.push(`<button class="btn btn-danger-soft btn-sm" onclick="window.TripApp.leaveTripNow()">ออกจากทริป</button>`);
@@ -310,9 +315,12 @@
       <div class="card glass">
         <div class="section-header">
           <div class="section-title">${window.iconHtml('users')} สมาชิกในทริป (${active.length} คน)</div>
-          ${manage ? '<button class="btn btn-primary" onclick="window.TripApp.openMemberModal()">+ เพิ่มสมาชิก</button>' : ''}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${canTransfer() ? '<button class="btn btn-glass" onclick="window.TripApp.openTransferOwner()">👑 โอนหัวหน้าทริป</button>' : ''}
+            ${manage ? '<button class="btn btn-primary" onclick="window.TripApp.openMemberModal()">+ เพิ่มสมาชิก</button>' : ''}
+          </div>
         </div>
-        <div class="hint" style="margin-bottom:10px;">สิทธิ์: <strong>เจ้าของ</strong> จัดการได้ทุกอย่าง • <strong>สมาชิก</strong> เพิ่ม/แก้รายการได้ • <strong>ผู้ดูอย่างเดียว</strong> ดูได้อย่างเดียว</div>
+        <div class="hint" style="margin-bottom:10px;">สิทธิ์: <strong>หัวหน้าทริป</strong> จัดการได้ทุกอย่าง • <strong>สมาชิก</strong> เพิ่ม/แก้รายการได้ • <strong>ผู้ดูอย่างเดียว</strong> ดูได้อย่างเดียว</div>
         ${active.length === 0 ? `<div class="empty-state">${window.iconHtml('users')}<p>ยังไม่มีสมาชิก</p></div>`
           : `<div class="grid-3">${active.map(m => card(m, false)).join('')}</div>`}
         ${left.length ? `
@@ -367,15 +375,53 @@
       else { state.currentTripId = null; state.members = []; state.expenses = []; renderAll(); }
       toast('ออกจากทริปแล้ว');
     },
-    async transferOwner(userId) {
-      const trip = currentTrip(); const m = state.members.find(x => x.user_id === userId);
-      if (!trip || !m) return;
-      if (!confirm(`โอนความเป็นเจ้าของทริปให้ "${m.name}" ใช่หรือไม่?\n\nคุณจะกลายเป็นสมาชิกธรรมดา และเจ้าของคนใหม่จะจัดการสมาชิก/ลบทริปได้`)) return;
-      const { error } = await state.sb.rpc('transfer_trip_ownership', { p_trip_id: trip.id, p_new_owner: userId });
-      if (error) return toast('โอนเจ้าของไม่สำเร็จ: ' + authErrorText(error));
-      await reloadAll(trip.id);
-      toast('โอนความเป็นเจ้าของแล้ว');
-    }
+    openTransferOwner(preselect) {
+      const trip = currentTrip(); if (!trip || !canTransfer()) return;
+      const meId = state.user?.id;
+      const iAmOwner = meId && state.access[meId] === 'owner';
+      const cands = state.members.filter(m => !m.left_at && m.user_id && state.access[m.user_id] !== 'owner');
+      if (!cands.length) return toast('ยังไม่มีสมาชิกที่มีบัญชีให้โอน เพิ่มสมาชิกหรือส่งลิงก์เชิญก่อน');
+      let pick = cands.some(m => m.user_id === preselect) ? preselect : null;
+      openModal('👑 โอนหัวหน้าทริป', `
+        <p style="margin-bottom:10px;">เลือกคนที่จะเป็นหัวหน้าทริปคนใหม่ หัวหน้าทริปจัดการสมาชิก แก้ไข/ลบทริป และสร้างลิงก์เชิญได้ ทริปหนึ่งมีหัวหน้าได้คนเดียว</p>
+        <div class="xfer-list">${cands.map(m => `
+          <button type="button" class="xfer-item ${pick === m.user_id ? 'on' : ''}" data-uid="${esc(m.user_id)}">
+            ${renderAvatar(m, 'avatar-sm')}<span class="xfer-name">${esc(m.name)}</span>
+            <span class="muted" style="font-size:.78rem;">${esc(ACCESS_LABEL[state.access[m.user_id]] || '')}</span>
+          </button>`).join('')}</div>
+        ${iAmOwner ? `<label class="xfer-leave"><input type="checkbox" id="xfer-leave" /> ออกจากทริปหลังโอน</label>
+          <div class="hint">ถ้าไม่ติ๊ก คุณจะยังอยู่ในทริปเป็น "สมาชิก"</div>` : ''}
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+          <button type="button" class="btn btn-glass" onclick="window.TripApp.closeModal()">ยกเลิก</button>
+          <button type="button" class="btn btn-primary" id="xfer-go" ${pick ? '' : 'disabled'}>โอนหัวหน้าทริป</button>
+        </div>`);
+      $$('#modal-body .xfer-item').forEach(b => b.onclick = () => {
+        pick = b.dataset.uid;
+        $$('#modal-body .xfer-item').forEach(x => x.classList.toggle('on', x === b));
+        $('#xfer-go').disabled = false;
+      });
+      $('#xfer-go').onclick = async () => {
+        const m = cands.find(x => x.user_id === pick); if (!m) return;
+        const leave = !!$('#xfer-leave')?.checked;
+        if (!confirm(`ยืนยันโอนหัวหน้าทริป "${trip.name}" ให้ "${m.name}"?` + (leave ? '\n\nแล้วคุณจะออกจากทริปนี้' : ''))) return;
+        $('#xfer-go').disabled = true;
+        const { error } = await state.sb.rpc('transfer_trip_ownership', { p_trip_id: trip.id, p_new_owner: pick });
+        if (error) { $('#xfer-go').disabled = false; return toast('โอนหัวหน้าทริปไม่สำเร็จ: ' + authErrorText(error)); }
+        closeModal();
+        if (leave) {
+          const r = await state.sb.rpc('leave_trip', { p_trip_id: trip.id });
+          if (r.error) toast('โอนแล้ว แต่ออกจากทริปไม่สำเร็จ: ' + authErrorText(r.error));
+          await loadTrips();
+          if (state.trips.length) await switchTrip(state.trips[0].id);
+          else { state.currentTripId = null; state.members = []; state.expenses = []; renderAll(); }
+          toast(`โอนหัวหน้าทริปให้ ${m.name} และออกจากทริปแล้ว`);
+          return;
+        }
+        await reloadAll(trip.id);
+        toast(`โอนหัวหน้าทริปให้ ${m.name} แล้ว`);
+      };
+    },
+    transferOwner(userId) { return window.TripApp.openTransferOwner(userId); }
   });
 
   ['openItineraryModal', 'openCategoryManager'].forEach(guard);
@@ -402,7 +448,7 @@
       <label>เพิ่มคนที่เคยร่วมทริป (ไม่บังคับ)</label>
       <input type="hidden" name="initial_members" value="${esc(ownName)}" />
       <div id="trip-pick-list" class="muted" style="font-size:.9rem;max-height:180px;overflow:auto;">กำลังโหลดรายชื่อ...</div>
-      <div class="hint">คุณจะเป็นเจ้าของทริปโดยอัตโนมัติ เพิ่มสมาชิกทีหลังได้ที่แท็บสมาชิก • ชวนเพื่อนใหม่ด้วยลิงก์เชิญได้หลังสร้างทริป</div>`;
+      <div class="hint">คุณจะเป็นหัวหน้าทริปโดยอัตโนมัติ เพิ่มสมาชิกทีหลังได้ที่แท็บสมาชิก • ชวนเพื่อนใหม่ด้วยลิงก์เชิญได้หลังสร้างทริป</div>`;
     state.sb.rpc('list_pickable_users').then(({ data, error }) => {
       const box = $('#trip-pick-list'); if (!box) return;
       if (error) { box.textContent = 'โหลดรายชื่อไม่สำเร็จ'; return; }

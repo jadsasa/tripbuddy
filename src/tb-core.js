@@ -315,15 +315,15 @@
       'Password should be': 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร',
       trip_limit: 'สร้างทริปได้สูงสุด 20 ทริปต่อบัญชี กรุณาลบทริปเก่าที่ไม่ใช้ก่อน',
       invite_not_found: 'ไม่พบลิงก์เชิญนี้',
-      invite_expired: 'ลิงก์เชิญหมดอายุแล้ว ขอลิงก์ใหม่จากเจ้าของทริป',
-      invite_revoked: 'ลิงก์เชิญถูกยกเลิกแล้ว ขอลิงก์ใหม่จากเจ้าของทริป',
-      invite_used_up: 'ลิงก์เชิญถูกใช้ครบจำนวนแล้ว ขอลิงก์ใหม่จากเจ้าของทริป',
+      invite_expired: 'ลิงก์เชิญหมดอายุแล้ว ขอลิงก์ใหม่จากหัวหน้าทริป',
+      invite_revoked: 'ลิงก์เชิญถูกยกเลิกแล้ว ขอลิงก์ใหม่จากหัวหน้าทริป',
+      invite_used_up: 'ลิงก์เชิญถูกใช้ครบจำนวนแล้ว ขอลิงก์ใหม่จากหัวหน้าทริป',
       too_many_invites: 'มีลิงก์เชิญที่ยังใช้ได้มากเกินไป กรุณายกเลิกลิงก์เก่าก่อน',
       user_inactive: 'บัญชีนี้ถูกปิดใช้งาน',
       name_required: 'กรุณากรอกชื่อ',
-      cannot_remove_owner: 'ไม่สามารถนำเจ้าของทริปออกได้',
+      cannot_remove_owner: 'ไม่สามารถนำหัวหน้าทริปออกได้',
       'User is banned': 'บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อผู้ดูแลระบบ',
-      'row-level security': 'คุณไม่มีสิทธิ์ทำรายการนี้ (แก้ไข/ลบได้เฉพาะรายการของตัวเองหรือเจ้าของทริป)',
+      'row-level security': 'คุณไม่มีสิทธิ์ทำรายการนี้ (แก้ไข/ลบได้เฉพาะรายการของตัวเองหรือหัวหน้าทริป)',
       'permission denied': 'คุณไม่มีสิทธิ์ทำรายการนี้',
       'Failed to fetch': 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต',
       'duplicate key': 'ข้อมูลซ้ำกับที่มีอยู่แล้ว',
@@ -444,7 +444,7 @@
           <div class="hint">เข้าสู่ระบบ หรือสมัครสมาชิกก่อน แล้วระบบจะพาเข้าทริปให้อัตโนมัติ</div></div>`;
         if (!state.authMode) mode = 'signup';
       } else {
-        state.inviteBad = `ลิงก์เชิญนี้${inviteStatusText(data && data.status)} กรุณาขอลิงก์ใหม่จากเจ้าของทริป`;
+        state.inviteBad = `ลิงก์เชิญนี้${inviteStatusText(data && data.status)} กรุณาขอลิงก์ใหม่จากหัวหน้าทริป`;
         clearInvite();
       }
     }
@@ -1278,7 +1278,7 @@
         <div class="card glass empty-state">
           ${window.iconHtml('plane')}
           <h2 style="margin:8px 0;">ยังไม่มีทริปในบัญชีนี้</h2>
-          <p style="margin-bottom:16px;">สร้างทริปใหม่ หรือให้เจ้าของทริป/Admin เพิ่มคุณเข้าทริปที่มีอยู่แล้ว</p>
+          <p style="margin-bottom:16px;">สร้างทริปใหม่ หรือให้หัวหน้าทริป/Admin เพิ่มคุณเข้าทริปที่มีอยู่แล้ว</p>
           <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
             <button class="btn btn-primary" onclick="window.TripApp.openTripModal()">+ สร้างทริปแรกของคุณ</button>
           </div>
@@ -1444,7 +1444,7 @@
     openModal(`${window.iconHtml('archive')} ทริปทั้งหมด`, `
       <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
         <button class="btn btn-primary" onclick="window.TripApp.openTripModal()">+ สร้างทริปใหม่</button>
-        <div class="hint" style="flex:1;min-width:200px;align-self:center;">เพื่อนเข้าทริปได้เมื่อเจ้าของทริปหรือ Admin เพิ่มให้ที่หน้าสมาชิก</div>
+        <div class="hint" style="flex:1;min-width:200px;align-self:center;">เพื่อนเข้าทริปได้เมื่อหัวหน้าทริปหรือ Admin เพิ่มให้ที่หน้าสมาชิก</div>
       </div>
       <h4 style="margin-bottom:8px;">ทริปที่กำลังใช้งาน (${active.length})</h4>
       ${renderTripList(active)}
@@ -1567,7 +1567,7 @@
           trip_id: created.id,
           user_id: idx === 0 ? state.user.id : null,
           name,
-          role: idx === 0 ? 'หัวหน้าทริป' : 'สมาชิก',
+          role: 'สมาชิก',
           avatar_icon: AVATAR_ICONS[idx % AVATAR_ICONS.length],
           color: PALETTE[idx % PALETTE.length]
         }));
@@ -1911,7 +1911,7 @@
         </div>
         <div class="field">
           <label>บทบาทในทริป</label>
-          <input class="input" name="role" value="${esc(m?.role || 'สมาชิก')}" placeholder="เช่น หัวหน้าทริป, คนขับรถ" />
+          <input class="input" name="role" value="${esc(m?.role || 'สมาชิก')}" placeholder="เช่น คนขับรถ, ช่างภาพ" />
         </div>
         <div class="field form-full">
           <label>เลือกไอคอนการ์ตูนสำรอง</label>
