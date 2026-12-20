@@ -553,4 +553,38 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     d.querySelector('.th-overlay').click(); r.closedOverlay = !d.querySelector('#th-panel').classList.contains('open');
     return r;
   });
+
+  await scenario('T2 theme sync, menu, more, trip color', { ...base('member'), rpc: { ...base('member').rpc, save_my_theme: { data: null, error: null } } }, async (w, calls) => {
+    const d = w.document, r = {};
+    r.loggedClass = d.body.classList.contains('tb-logged-in');
+    r.menuBtn = d.querySelector('#user-pill #btn-theme')?.textContent;
+    r.mobileNav = [...d.querySelectorAll('#mobile-nav .mobile-nav-btn')].map(b => b.textContent.trim());
+    d.querySelector('#mobile-nav [data-more]').click(); await sleep(20);
+    r.more = [...d.querySelectorAll('#modal-body .more-item')].map(b => b.textContent.trim());
+    d.querySelector('#modal-body [data-go="members"]').click(); await sleep(30);
+    r.tabAfter = w.eval('state.activeTab'); r.moreActive = d.querySelector('#mobile-nav [data-more]').classList.contains('active');
+    // ผู้ใช้เปลี่ยนธีม → บันทึกขึ้นบัญชี
+    w.TBTheme.set({ card: 'clay' }); await sleep(900);
+    r.saved = calls.rpc.filter(c => c[0] === 'save_my_theme').map(c => c[1].p_theme.card);
+    // ค่าจากบัญชี → ใช้ แต่ไม่ส่งกลับ
+    const n0 = calls.rpc.filter(c => c[0] === 'save_my_theme').length;
+    w.TBThemePanel.syncFromProfile({ theme: { card: 'brutal', mode: 'dark', primary: '#22d3ee', secondary: '#e879f9' } }); await sleep(900);
+    r.fromAccount = { card: d.documentElement.getAttribute('data-tb-card'), mode: d.documentElement.getAttribute('data-tb-mode'), resent: calls.rpc.filter(c => c[0] === 'save_my_theme').length - n0 };
+    // สีประจำทริป
+    w.eval("state.trips[0].theme_color = '#dc2626'"); w.TripApp.setTab('overview'); await sleep(20);
+    r.tripAccent = w.TBTheme.tripAccent(); r.cached = JSON.parse(w.localStorage.getItem('tripbuddy_trip_colors') || '{}');
+    w.TBTheme.set({ tripColor: 'off' }); r.offAccent = d.documentElement.style.getPropertyValue('--accent-primary');
+    w.TBTheme.set({ fx: 'lite' }); r.lite = d.documentElement.hasAttribute('data-tb-lite');
+    return r;
+  });
+
+  await scenario('T3 trip form color', base('owner'), async (w, calls) => {
+    const d = w.document;
+    w.TripApp.openTripModal ? w.TripApp.openTripModal('T1') : w.eval("openTripModal('T1')"); await sleep(20);
+    const n = d.querySelectorAll('#trip-color-picker .trip-color').length;
+    d.querySelector('#trip-color-picker [data-color="#0d9488"]').click();
+    d.querySelector('#trip-form').dispatchEvent(new w.Event('submit', { cancelable: true })); await sleep(60);
+    const up = calls.ops.find(o => o.table === 'trip_trips' && o.op === 'update');
+    return { swatches: n, color: up && up.payload.theme_color };
+  });
 })();

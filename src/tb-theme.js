@@ -85,6 +85,13 @@
       <div class="th-sec"><h4>ขนาดไอคอน</h4>${seg('iconSize', ICON_SIZE_LABEL.map((t, i) => [i, t]), st.iconSize)}</div>
       <div class="th-sec"><h4>ความโค้งมุม</h4>${seg('radius', Object.keys(RADIUS_LABEL).map(k => [k, RADIUS_LABEL[k]]), st.radius)}</div>
 
+      <div class="th-sec"><h4>สีประจำทริป</h4>${seg('tripColor', [['on', 'ใช้สีของทริป'], ['off', 'ใช้สีธีมเสมอ']], st.tripColor)}
+        <div class="th-note">${T.tripAccent() ? `ทริปนี้ตั้งสีไว้ <span class="th-dot" style="background:${escH(T.tripAccent())}"></span> ` : 'ทริปนี้ยังไม่ได้ตั้งสี '}• เจ้าของทริปตั้งสีได้ที่ "แก้ไขข้อมูลทริป"</div></div>
+
+      <div class="th-sec"><h4>เอฟเฟกต์ (เบลอ/พื้นหลังเคลื่อนไหว)</h4>${seg('fx', [['auto', 'อัตโนมัติ'], ['full', 'เต็ม'], ['lite', 'ลดเอฟเฟกต์']], st.fx)}
+        <div class="th-note">"ลดเอฟเฟกต์" ช่วยให้เลื่อนลื่นและประหยัดแบตบนมือถือรุ่นเก่า${st.fx === 'auto' ? (T.isLite() ? ' • ตอนนี้ลดให้อัตโนมัติแล้ว' : ' • ตอนนี้ใช้แบบเต็ม') : ''}</div></div>
+
+      <div class="th-note" style="margin-top:16px;">${loggedIn() ? '☁️ บันทึกไว้ในบัญชี ใช้ได้ทุกเครื่องที่เข้าสู่ระบบ' : 'บันทึกไว้ในเครื่องนี้ (เข้าสู่ระบบเพื่อใช้ได้ทุกเครื่อง)'}</div>
       <button type="button" class="th-reset" data-reset>↺ คืนค่าเริ่มต้นทั้งหมด</button>`;
   }
 
@@ -140,6 +147,39 @@
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
 
+  // ---------- ซิงก์ธีมกับบัญชี ----------
+  const app = () => (typeof state !== 'undefined' ? state : null);
+  function loggedIn() { const a = app(); return !!(a && a.sb && a.user); }
+  let saveTimer = null;
+  function saveRemote() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      const a = app();
+      if (!a || !a.sb || !a.user || a.offline) return;
+      try { await a.sb.rpc('save_my_theme', { p_theme: T.get() }); } catch (_) { /* ไม่กระทบการใช้งาน */ }
+    }, 800);
+  }
+  // เรียกจาก tb-core หลังโหลดโปรไฟล์
+  function syncFromProfile(profile) {
+    if (!profile) return;
+    if (profile.theme && typeof profile.theme === 'object') {
+      if (JSON.stringify(profile.theme) !== JSON.stringify(T.get())) T.replace(profile.theme);
+    } else if (T.hasSaved()) {
+      saveRemote();   // ครั้งแรก: ส่งธีมในเครื่องขึ้นบัญชี
+    }
+  }
+
+  function addMenuButton() {
+    const pill = document.getElementById('user-pill');
+    if (!pill || document.getElementById('btn-theme')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'btn-theme'; b.className = 'btn btn-glass btn-sm';
+    b.textContent = '🎨 ธีมและหน้าตา';
+    b.onclick = () => setTimeout(open, 30);
+    const logout = document.getElementById('btn-logout');
+    pill.insertBefore(b, logout || null);
+  }
+
   function init() {
     if (document.getElementById('th-fab')) return;
     fab = document.createElement('button');
@@ -157,10 +197,14 @@
     panel.addEventListener('input', onPanelInput);
     panel.addEventListener('change', (e) => { if (e.target.type === 'color') render(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-    T.onChange(() => { /* sync ค่าใหม่ เช่น ระบบเปลี่ยนโหมดมืด */ });
+    T.onChange((st, src) => {
+      if (src === 'user') saveRemote();
+      if (src === 'account' && panel.classList.contains('open')) render();
+    });
+    addMenuButton();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  window.TBThemePanel = { open, close };
+  window.TBThemePanel = { open, close, syncFromProfile, addMenuButton };
 })();

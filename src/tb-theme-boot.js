@@ -58,8 +58,11 @@
 
   var DEFAULTS = {
     theme: 'default', primary: '#6366f1', secondary: '#ec4899', mode: 'light',
-    card: 'glass', font: 'Prompt', fontSize: 1, iconSize: 1, radius: 'normal'
+    card: 'glass', font: 'Prompt', fontSize: 1, iconSize: 1, radius: 'normal',
+    fx: 'auto', tripColor: 'on'
   };
+  var TRIP_KEY = 'tripbuddy_trip_colors';
+  var tripAccent = null;   // สีประจำทริปที่เปิดอยู่ (ไม่บันทึกเป็นธีมของผู้ใช้)
 
   // ---------- สี ----------
   function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
@@ -171,9 +174,9 @@
     return { mode: mode, vars: v };
   }
 
-  function load() {
-    var st = {};
-    try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { st = {}; }
+  function load(src) {
+    var st = src || {};
+    if (!src) { try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { st = {}; } }
     var out = {};
     for (var k in DEFAULTS) out[k] = st[k] !== undefined ? st[k] : DEFAULTS[k];
     if (!/^#[0-9a-f]{6}$/i.test(out.primary)) out.primary = DEFAULTS.primary;
@@ -184,6 +187,8 @@
     out.fontSize = clamp(parseInt(out.fontSize, 10) || 0, 0, 3);
     out.iconSize = clamp(parseInt(out.iconSize, 10) || 0, 0, 3);
     if (!RADII[out.radius]) out.radius = 'normal';
+    if (['auto', 'full', 'lite'].indexOf(out.fx) < 0) out.fx = 'auto';
+    if (out.tripColor !== 'off') out.tripColor = 'on';
     return out;
   }
 
@@ -192,8 +197,27 @@
     return f ? 'https://fonts.googleapis.com/css2?family=' + f.css + '&display=swap' : '';
   }
 
+  function liteOn(st) {
+    if (st.fx === 'lite') return true;
+    if (st.fx === 'full') return false;
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+      if (navigator.deviceMemory && navigator.deviceMemory <= 2) return true;
+    } catch (e) { /* ignore */ }
+    return false;
+  }
+
+  function effective(st) {
+    if (st.tripColor === 'on' && tripAccent && /^#[0-9a-f]{6}$/i.test(tripAccent)) {
+      var e = {}; for (var k in st) e[k] = st[k];
+      e.primary = tripAccent;
+      return e;
+    }
+    return st;
+  }
+
   function apply(st) {
-    var root = document.documentElement, pal = palette(st), v = pal.vars;
+    var root = document.documentElement, pal = palette(effective(st)), v = pal.vars;
     for (var k in v) root.style.setProperty(k, v[k]);
     var r = RADII[st.radius] || 1;
     root.style.setProperty('--radius-xl', Math.round(28 * r) + 'px');
@@ -207,6 +231,7 @@
     root.setAttribute('data-tb-mode', pal.mode);
     root.setAttribute('data-tb-card', st.card);
     root.setAttribute('data-tb-radius', st.radius);
+    if (liteOn(st)) root.setAttribute('data-tb-lite', ''); else root.removeAttribute('data-tb-lite');
     root.style.colorScheme = pal.mode;
     if (st.font !== 'Prompt') {
       var link = document.getElementById('tb-font-link');
@@ -222,33 +247,67 @@
     return pal;
   }
 
+  function tripColors() { try { return JSON.parse(localStorage.getItem(TRIP_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  try { tripAccent = tripColors()[localStorage.getItem('tripbuddy_trip_id') || ''] || null; } catch (e) { tripAccent = null; }
+
   var state = load();
   apply(state);
 
   var listeners = [];
   if (window.matchMedia) {
     var mq = window.matchMedia('(prefers-color-scheme: dark)');
-    var onSys = function () { if (state.mode === 'auto') { apply(state); listeners.forEach(function (fn) { fn(state); }); } };
+    var onSys = function () { if (state.mode === 'auto') { apply(state); listeners.forEach(function (fn) { fn(state, 'system'); }); } };
     if (mq.addEventListener) mq.addEventListener('change', onSys); else if (mq.addListener) mq.addListener(onSys);
+    var rm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var onRm = function () { if (state.fx === 'auto') apply(state); };
+    if (rm.addEventListener) rm.addEventListener('change', onRm); else if (rm.addListener) rm.addListener(onRm);
   }
 
   window.TBTheme = {
     KEY: KEY, FONTS: FONTS, PRESETS: PRESETS, CARDS: CARDS, DEFAULTS: DEFAULTS,
     FONT_SIZES: FONT_SIZES, ICON_SIZES: ICON_SIZES, RADII: RADII,
     get: function () { return JSON.parse(JSON.stringify(state)); },
+    // ผู้ใช้เปลี่ยนค่าเอง → บันทึกในเครื่อง และแจ้งให้ซิงก์ขึ้นบัญชี
     set: function (patch) {
       for (var k in patch) state[k] = patch[k];
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
       var pal = apply(state);
-      listeners.forEach(function (fn) { fn(state); });
+      listeners.forEach(function (fn) { fn(state, 'user'); });
       return pal;
+    },
+    // ค่าจากบัญชี (ตอนล็อกอิน) → ใช้และเก็บในเครื่อง แต่ไม่ส่งกลับขึ้นบัญชี
+    replace: function (obj) {
+      if (!obj || typeof obj !== 'object') return;
+      state = load(obj);
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+      if (state.font === 'Prompt') { var l0 = document.getElementById('tb-font-link'); if (l0) l0.remove(); }
+      apply(state);
+      listeners.forEach(function (fn) { fn(state, 'account'); });
     },
     reset: function () {
       try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
-      state = load(); apply(state);
+      state = load({}); apply(state);
       var l = document.getElementById('tb-font-link'); if (l) l.remove();
-      listeners.forEach(function (fn) { fn(state); });
+      listeners.forEach(function (fn) { fn(state, 'user'); });
     },
+    hasSaved: function () { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } },
+    // สีประจำทริป: เรียกเมื่อเปลี่ยนทริป (จำไว้ในเครื่องเพื่อใช้ก่อน render ครั้งหน้า)
+    setTrip: function (tripId, color) {
+      color = /^#[0-9a-f]{6}$/i.test(color || '') ? color : null;
+      if (tripId) {
+        var m = tripColors();
+        if ((m[tripId] || null) !== color) {
+          if (color) m[tripId] = color; else delete m[tripId];
+          try { localStorage.setItem(TRIP_KEY, JSON.stringify(m)); } catch (e) { /* ignore */ }
+        }
+      }
+      var next = tripId ? color : null;
+      if (next === tripAccent) return;
+      tripAccent = next;
+      apply(state);
+    },
+    tripAccent: function () { return tripAccent; },
+    isLite: function () { return liteOn(state); },
     palette: palette, contrast: contrast, fontHref: fontHref,
     onChange: function (fn) { listeners.push(fn); }
   };

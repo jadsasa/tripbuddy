@@ -723,6 +723,7 @@
   }
 
   function renderUserBar() {
+    document.body.classList.toggle('tb-logged-in', isLoggedIn());
     const pill = $('#user-pill');
     const label = $('#user-email-label');
     const logoutBtn = $('#btn-logout');
@@ -760,7 +761,7 @@
     if (!state.sb || !state.user) return { ok: false };
     const { data, error } = await state.sb
       .from('profiles')
-      .select('id, username, display_name, role, is_active')
+      .select('id, username, display_name, role, is_active, theme')
       .eq('id', state.user.id)
       .maybeSingle();
     if (error) return { ok: false, error };
@@ -839,6 +840,7 @@
       await logout();
       return;
     }
+    if (state.profile && window.TBThemePanel) window.TBThemePanel.syncFromProfile(state.profile);
     if (state.profile && state.profile.is_active === false) {
       toast(authErrorText('user_inactive'));
       await logout();
@@ -1240,6 +1242,24 @@
 
   }
 
+  // แถบล่างมือถือ: เมนู "เพิ่มเติม"
+  const MORE_TABS = ['split', 'members', 'history'];
+  function openMoreSheet() {
+    const items = [
+      ['split', 'split', 'คำนวณหารเงิน'], ['members', 'users', 'สมาชิกในทริป'], ['history', 'history', 'ประวัติการทำรายการ']
+    ];
+    openModal('เมนูเพิ่มเติม', `
+      <div class="more-sheet">
+        ${items.map(([tab, ic, label]) => `<button type="button" class="more-item ${state.activeTab === tab ? 'on' : ''}" data-go="${tab}">${window.iconHtml(ic)}<span>${label}</span></button>`).join('')}
+        <button type="button" class="more-item" data-go="theme"><span style="font-size:1.4rem;">🎨</span><span>ธีมและหน้าตา</span></button>
+      </div>`);
+    $$('#modal-body [data-go]').forEach(b => b.onclick = () => {
+      closeModal();
+      if (b.dataset.go === 'theme') { if (window.TBThemePanel) window.TBThemePanel.open(); return; }
+      window.TripApp.setTab(b.dataset.go);
+    });
+  }
+
   function renderAll() {
     renderUserBar();
     renderTopBar();
@@ -1247,9 +1267,12 @@
       btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
     });
 
+    $$('#mobile-nav [data-more]').forEach(btn => btn.classList.toggle('active', MORE_TABS.includes(state.activeTab)));
+
     const container = $('#tab-content');
-    if (!isLoggedIn()) { renderAuthGate(); return; }
+    if (!isLoggedIn()) { if (window.TBTheme) window.TBTheme.setTrip(null, null); renderAuthGate(); return; }
     const trip = currentTrip();
+    if (window.TBTheme) window.TBTheme.setTrip(trip ? trip.id : null, trip ? trip.theme_color : null);
     if (!trip) {
       container.innerHTML = `
         <div class="card glass empty-state">
@@ -1430,6 +1453,8 @@
     `, true);
   }
 
+  const TRIP_COLORS = ['#6366f1', '#0284c7', '#0d9488', '#15803d', '#ca8a04', '#ea580c', '#dc2626', '#db2777', '#7c3aed', '#334155'];
+
   function openTripModal(tripId = null) {
     const t = tripId ? state.trips.find(x => x.id === tripId) : null;
     const isNew = !t;
@@ -1466,6 +1491,13 @@
           </div>
         </div>
         <div class="field form-full">
+          <label>สีประจำทริป <span class="hint">(ทุกคนในทริปเห็นแอปเป็นสีนี้)</span></label>
+          <div class="trip-colors" id="trip-color-picker">
+            <button type="button" class="trip-color none ${!t?.theme_color ? 'on' : ''}" data-color="" title="ไม่ตั้งสี (ใช้ธีมของแต่ละคน)">–</button>
+            ${TRIP_COLORS.map(c => `<button type="button" class="trip-color ${(t?.theme_color || '').toLowerCase() === c ? 'on' : ''}" data-color="${c}" style="background:${c}" title="${c}"></button>`).join('')}
+          </div>
+        </div>
+        <div class="field form-full">
           <label>บันทึกเพิ่มเติม</label>
           <textarea class="input" name="notes" rows="2" placeholder="รายละเอียดทริป...">${esc(t?.notes || '')}</textarea>
         </div>
@@ -1490,6 +1522,14 @@
       };
     });
 
+    let selectedColor = t?.theme_color || '';
+    $$('#trip-color-picker .trip-color').forEach(btn => {
+      btn.onclick = () => {
+        selectedColor = btn.dataset.color;
+        $$('#trip-color-picker .trip-color').forEach(b => b.classList.toggle('on', b === btn));
+      };
+    });
+
     $('#trip-form').onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -1500,6 +1540,7 @@
         start_date: fd.get('start_date') || null,
         end_date: fd.get('end_date') || null,
         cover_icon: selectedIcon,
+        theme_color: selectedColor || null,
         notes: fd.get('notes').trim(),
         updated_at: new Date().toISOString()
       };
@@ -2208,6 +2249,7 @@ ${rows.map(e => `<tr><td>${esc(fmtDate(e.expense_date))}</td><td>${esc(e.title)}
     $$('#desktop-nav [data-tab], #mobile-nav [data-tab]').forEach(btn => {
       btn.onclick = () => window.TripApp.setTab(btn.dataset.tab);
     });
+    $$('#mobile-nav [data-more]').forEach(btn => { btn.onclick = openMoreSheet; });
 
     $('#modal-close').onclick = closeModal;
     $('#modal-backdrop').onclick = (e) => { if (e.target === $('#modal-backdrop')) closeModal(); };
