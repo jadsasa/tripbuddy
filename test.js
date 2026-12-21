@@ -602,4 +602,13 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     r.rpc = calls.rpc.filter(c => ['transfer_trip_ownership', 'leave_trip'].includes(c[0])).map(c => c[0]);
     return r;
   });
+
+  await scenario('Y1 stay strips in itinerary', (() => { const c = v11(); c.tables.trip_stays = [...c.tables.trip_stays,
+      {id:'S3',trip_id:'T1',name:'Moncham',kind:'resort',status:'booked',check_in:'2026-12-29',nights:3,check_in_time:'15:00',check_out_time:'11:00',booking_ref:'BK9',amenities:[],rooms:[],attachments:[],votes:[],created_by:'U1'}]; return c; })(), async (w) => {
+    w.TripApp.setTab('itinerary'); await sleep(80);
+    const d = w.document;
+    const days = [...d.querySelectorAll('.it-day')].map(el => ({ day: el.dataset.day, strip: [...el.querySelectorAll('.ss-row')].map(r => r.className.replace('ss-row ', '') + ':' + r.textContent.replace(/\s+/g, ' ').trim().slice(0, 70)), cards: el.querySelectorAll('.it-card').length }));
+    const stayCards = d.querySelectorAll('.it-card .it-kind').length && [...d.querySelectorAll('.it-title')].filter(t => /เช็ก/.test(t.textContent)).length;
+    return { days, stayCards, injected: w.eval('state.itinerary.filter(i=>i._stay).length') };
+  });
 })();

@@ -52,21 +52,81 @@
     .st-room-head { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:.86rem; margin-bottom:6px; }
     .st-more summary { cursor:pointer; font-weight:700; font-size:.9rem; padding: 6px 0; }
     @media (max-width: 1024px) { .mobile-nav { padding: 6px 4px !important; } .mobile-nav-btn { flex: 1 1 0; min-width: 0; padding: 6px 2px !important; font-size: .62rem !important; white-space: nowrap; } .mobile-nav-btn svg { width: 20px !important; height: 20px !important; } }
+    .ss-wrap { display:flex; flex-direction:column; gap:6px; margin: 0 0 10px; }
+    .ss-row { display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:14px; background: rgba(var(--accent-rgb),.07); border:1px dashed rgba(var(--accent-rgb),.28); cursor:pointer; min-width:0; }
+    .ss-row:hover { background: rgba(var(--accent-rgb),.11); }
+    .ss-row.night { padding:5px 12px; background:transparent; border-style:dotted; }
+    .ss-row.gap { background: rgba(245,158,11,.10); border-color: rgba(245,158,11,.45); cursor:default; }
+    .ss-ic { font-size:1.15rem; flex-shrink:0; }
+    .ss-main { flex:1; min-width:0; }
+    .ss-t { font-weight:700; font-size:.9rem; line-height:1.5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ss-s { font-size:.8rem; color: var(--text-secondary); line-height:1.55; }
+    .ss-s b { font-weight:600; color: var(--text-primary); }
+    .ss-nav { flex-shrink:0; width:32px; height:32px; display:grid; place-items:center; border-radius:50%; background: var(--surface-solid); text-decoration:none; font-size:1rem; box-shadow: var(--glass-shadow-sm); }
+    .ss-ref { flex-shrink:0; font-family:inherit; font-size:.74rem; padding:3px 9px; border-radius:999px; border:1px solid rgba(var(--accent-rgb),.2); background: var(--surface-solid); color: var(--text-primary); cursor:pointer; white-space:nowrap; }
+    .st-card.st-flash { box-shadow: 0 0 0 3px var(--accent-primary); transition: box-shadow .3s; }
+    @media (max-width: 600px) { .ss-ref { display:none; } .ss-row { padding:7px 10px; gap:8px; } }
     .st-sum { font-size:.86rem; color: var(--text-secondary); padding: 8px 12px; border-radius: 12px; background: rgba(var(--accent-rgb),.07); }
   `;
   document.head.appendChild(css);
 
   // ---------- โหลดข้อมูล + ใส่เช็กอิน/เช็กเอาต์ลงตารางเที่ยว ----------
   const booked = () => state.stays.filter(s => s.status !== 'option');
+  // ที่พักไม่ใส่เป็นกิจกรรมในตารางแล้ว แต่แสดงเป็นแถบใต้หัววันแทน (tbStayStrip)
   function injectStays() {
     state.itinerary = (state.itinerary || []).filter(i => !i._stay);
-    booked().filter(s => s.check_in).forEach(s => {
-      const loc = s.location || s.name;
-      const k = KINDS[s.kind] || KINDS.other;
-      state.itinerary.push({ id: 'stay-in-' + s.id, _stay: s.id, trip_id: s.trip_id, day_date: s.check_in, time_start: s.check_in_time || '14:00', time_end: '', activity: `เช็กอิน ${s.name}`, location: loc, kind: 'stay', done: false, booking_ref: s.booking_ref || '', attachments: [] });
-      state.itinerary.push({ id: 'stay-out-' + s.id, _stay: s.id, trip_id: s.trip_id, day_date: addDays(s.check_in, s.nights || 1), time_start: s.check_out_time || '12:00', time_end: '', activity: `เช็กเอาต์ ${s.name}`, location: loc, kind: 'stay', done: false, attachments: [] });
-    });
   }
+
+  const stayOut = (s) => addDays(s.check_in, s.nights || 1);
+  // วันที่ควรมีแถบที่พัก (เข้า/ออก/พักต่อ)
+  window.tbStayDays = function () {
+    const set = new Set();
+    booked().filter(s => s.check_in).forEach(s => { for (let i = 0; i <= (s.nights || 1); i++) set.add(addDays(s.check_in, i)); });
+    return [...set];
+  };
+  // แถบที่พักของวัน d — ย้ายที่พักรวมเป็นแถวเดียว, พักต่อเป็นบรรทัดเล็ก
+  window.tbStayStrip = function (d, opts) {
+    const compact = opts && opts.compact;
+    const list = booked().filter(s => s.check_in);
+    if (!list.length) return '';
+    const ins = list.filter(s => s.check_in === d);
+    const outs = list.filter(s => stayOut(s) === d);
+    const stay = list.filter(s => s.check_in < d && stayOut(s) > d);
+    const nav = (s) => `<a class="ss-nav" href="${esc(mapsDir(s.location || s.name))}" target="_blank" rel="noopener" title="นำทางไปที่พัก" onclick="event.stopPropagation()">🧭</a>`;
+    const ref = (s) => (!compact && s.booking_ref ? `<button type="button" class="ss-ref" data-ref="${esc(s.booking_ref)}" onclick="event.stopPropagation();window.TripApp.copyText(this.dataset.ref)" title="กดเพื่อคัดลอกเลขจอง">🎫 ${esc(s.booking_ref)}</button>` : '');
+    const go = (s) => `onclick="window.TripApp.openStay('${esc(s.id)}')"`;
+    const rows = [];
+    const pairN = Math.min(outs.length, ins.length);
+    for (let i = 0; i < pairN; i++) {
+      const o = outs[i], n = ins[i];
+      rows.push(`<div class="ss-row move" ${go(n)}>
+        <span class="ss-ic">🔁</span>
+        <div class="ss-main"><div class="ss-t">ย้ายที่พัก</div>
+          <div class="ss-s">ออก <b>${esc(o.name)}</b> ก่อน ${esc(o.check_out_time || '12:00')} → เข้า <b>${esc(n.name)}</b> ตั้งแต่ ${esc(n.check_in_time || '14:00')}${(n.nights || 1) > 1 ? ` • ${n.nights} คืน` : ''}</div></div>
+        ${ref(n)}${nav(n)}</div>`);
+    }
+    ins.slice(pairN).forEach(n => rows.push(`<div class="ss-row in" ${go(n)}>
+        <span class="ss-ic">🏨</span>
+        <div class="ss-main"><div class="ss-t">คืนนี้พักที่ ${esc(n.name)}</div>
+          <div class="ss-s">เช็กอินตั้งแต่ ${esc(n.check_in_time || '14:00')} • ${n.nights || 1} คืน</div></div>
+        ${ref(n)}${nav(n)}</div>`));
+    outs.slice(pairN).forEach(o => rows.push(`<div class="ss-row out" ${go(o)}>
+        <span class="ss-ic">🧳</span>
+        <div class="ss-main"><div class="ss-t">เช็กเอาต์ ${esc(o.name)}</div>
+          <div class="ss-s">ออกก่อน ${esc(o.check_out_time || '12:00')}</div></div>${nav(o)}</div>`));
+    if (!compact) stay.forEach(s => {
+      const k = Math.round((new Date(d + 'T00:00:00') - new Date(s.check_in + 'T00:00:00')) / 86400000) + 1;
+      rows.push(`<div class="ss-row night" ${go(s)}><span class="ss-ic">🌙</span>
+        <div class="ss-main"><div class="ss-s">พักที่ <b>${esc(s.name)}</b> (คืนที่ ${k}/${s.nights || 1})</div></div>${nav(s)}</div>`);
+    });
+    // คืนนี้ยังไม่มีที่พัก (เฉพาะคืนในช่วงทริป)
+    const trip = currentTrip();
+    if (!compact && trip?.end_date && d < trip.end_date && d >= (trip.start_date || d) && !coveredNights().has(d)) {
+      rows.push(`<div class="ss-row gap"><span class="ss-ic">⚠️</span><div class="ss-main"><div class="ss-s">คืนนี้ยังไม่มีที่พัก</div></div>
+        ${!viewer() && !state.offline ? `<button type="button" class="ss-ref" onclick="window.TripApp.setTab('stays');setTimeout(()=>window.TripApp.openStayModal(null,null,'${esc(d)}'),50)">+ เพิ่ม</button>` : ''}</div>`);
+    }
+    return rows.length ? `<div class="ss-wrap">${rows.join('')}</div>` : '';
+  };
 
   const prevLoad = window.loadTripDetails;
   window.loadTripDetails = async function (tripId) {
@@ -127,7 +187,7 @@
     const link = safeUrl(s.link_url);
     const loc = s.location || s.name;
     const atts = Array.isArray(s.attachments) ? s.attachments : [];
-    return `<div class="st-card ${opt ? 'st-opt' : ''}" style="--sc:${opt ? '#a78bfa' : st[2]}">
+    return `<div class="st-card ${opt ? 'st-opt' : ''}" data-stay="${esc(s.id)}" style="--sc:${opt ? '#a78bfa' : st[2]}">
       <div class="st-top">
         <div style="min-width:0;">
           <div class="st-name">${k[0]} ${esc(s.name)}</div>
@@ -393,7 +453,13 @@
 
   Object.assign(window.TripApp, {
     openStayModal,
-    openStay(id) { state.activeTab = 'stays'; renderAll(); },
+    openStay(id) {
+      window.TripApp.setTab('stays');
+      setTimeout(() => {
+        const el = document.querySelector(`.st-card[data-stay="${id}"]`);
+        if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('st-flash'); setTimeout(() => el.classList.remove('st-flash'), 1600); }
+      }, 80);
+    },
     async stayCycle(id) {
       const s = state.stays.find(x => x.id === id); if (!s || viewer()) return;
       const order = ['searching', 'booked', 'paid', 'pay_onsite'];
@@ -610,7 +676,7 @@
       setTimeout(() => window.TripApp.openStayModal(null, null, d), 50);
     }, true);
     const span = label.querySelector('span'); if (span) span.innerHTML = '🏨 ที่พัก →';
-    label.title = 'ที่พักบันทึกที่เมนู "ที่พัก" ระบบใส่เช็กอิน/เช็กเอาต์ลงตารางให้เอง';
+    label.title = 'ที่พักบันทึกที่เมนู "ที่พัก" แล้วจะแสดงเป็นแถบใต้หัววันในตารางเที่ยว';
   }
   window.openItineraryModal = itModal;
   window.TripApp.openItineraryModal = itModal;

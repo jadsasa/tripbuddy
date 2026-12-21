@@ -337,6 +337,20 @@
     .kind-pick span { display:inline-flex; gap:4px; align-items:center; padding:6px 11px; border-radius:999px; border:1.5px solid rgba(var(--accent-rgb),.18); background:var(--surface-solid); font-size:.84rem; }
     .kind-pick input:checked + span { border-color: var(--accent-primary); background:var(--surface-tint); font-weight:700; }
     .att-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+    .it-empty-day { font-size:.84rem; color: var(--text-muted); padding: 2px 4px 6px; }
+    .it-empty-day a { color: var(--accent-text); font-weight:600; text-decoration:none; }
+    @media (max-width: 600px) {
+      .it-card { grid-template-columns: 44px 1fr auto; gap: 8px; padding: 9px 10px; border-radius: 14px; margin-bottom: 6px; }
+      .it-time { min-width: 0; font-size: .78rem; }
+      .it-kind { font-size: .68rem; padding: 1px 6px; margin-bottom: 1px; }
+      .it-title { font-size: .95rem; line-height: 1.45; }
+      .it-loc { font-size: .8rem; gap: 6px; margin-top: 2px; }
+      .it-loc a.it-nav-txt { font-size: 0; }
+      .it-loc a.it-nav-txt::before { content: '🧭'; font-size: .95rem; }
+      .it-loc a:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+      .it-chips { margin-top: 4px; }
+      .it-check { width: 26px; height: 26px; border-radius: 8px; }
+    }
     .nn-card { margin-bottom:16px; }
     .nn-row { display:grid; grid-template-columns: 56px 1fr auto; gap:10px; align-items:center; padding:9px 10px; border-radius:14px; }
     .nn-row.now { background: rgba(16,185,129,.12); }
@@ -374,17 +388,20 @@
     @media (max-width: 680px) {
       .it-idea { flex-direction: column; align-items: stretch; }
       .it-idea > div:last-child { justify-content: flex-end; }
-      .it-card { grid-template-columns: 1fr auto; }
-      .it-time { grid-column: 1 / -1; padding-top:0; }
+      .it-card { grid-template-columns: 46px 1fr auto; gap: 8px; padding: 9px 10px; border-radius: 14px; margin-bottom: 6px; }
+      .it-time { min-width: 0; font-size: .78rem; padding-top: 1px; }
+      .it-time span { font-size: .7rem; }
+      .it-right { flex-direction: column; gap: 4px; }
     }
   `;
   document.head.appendChild(css);
 
   // ---------- ตอนนี้ / ถัดไป (ใช้ในหน้าภาพรวม) ----------
   window.tbNowNextHtml = function (trip) {
-    const items = state.itinerary.filter(i => !i.is_idea).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
-    if (!items.length) return '';
+    const items = state.itinerary.filter(i => !i.is_idea && !i._stay).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
     const today = localDate();
+    const stayToday = typeof window.tbStayStrip === 'function' ? window.tbStayStrip(today, { compact: true }) : '';
+    if (!items.length && !stayToday) return '';
     const todays = items.filter(i => i.day_date === today);
     const row = (i, tag, showDate) => {
       const k = kindOf(i.kind);
@@ -403,8 +420,10 @@
       const open = todays.filter(i => !i.done);
       const cur = [...open].reverse().find(i => i.time_start && i.time_start <= t && (!i.time_end || i.time_end > t));
       const nxt = open.find(i => i !== cur && (!i.time_start || i.time_start > t));
-      title = `วันนี้ (${todays.length} รายการ)`;
-      body = todays.map(i => row(i, i === cur ? 'now' : i === nxt ? 'next' : '', false)).join('');
+      title = `วันนี้ (${todays.length} กิจกรรม)`;
+      body = stayToday + todays.map(i => row(i, i === cur ? 'now' : i === nxt ? 'next' : '', false)).join('');
+    } else if (stayToday) {
+      title = 'วันนี้'; body = stayToday;
     } else {
       const up = items.filter(i => i.day_date > today && !i.done).slice(0, 3);
       if (!up.length) return '';
@@ -433,7 +452,7 @@
         <span class="it-kind">${k.e} ${k.n}</span>
         <div class="it-title">${esc(i.activity)}</div>
         ${i.location ? `<div class="it-loc">📍 <a href="${esc(mapsSearch(i.location))}" target="_blank" rel="noopener" title="เปิดใน Google Maps">${esc(i.location)}</a>
-          <a href="${esc(mapsDir(i.location))}" target="_blank" rel="noopener">🧭 นำทาง</a></div>` : ''}
+          <a class="it-nav-txt" href="${esc(mapsDir(i.location))}" target="_blank" rel="noopener">🧭 นำทาง</a></div>` : ''}
         ${(i.booking_ref || link || (i.attachments || []).length) ? `<div class="it-chips">
           ${i.booking_ref ? `<button type="button" class="it-chip" data-ref="${esc(i.booking_ref)}" onclick="window.TripApp.copyText(this.dataset.ref)" title="กดเพื่อคัดลอก">🎫 ${esc(i.booking_ref)}</button>` : ''}
           ${link ? `<a class="it-chip" href="${esc(link)}" target="_blank" rel="noopener">🔗 เปิดลิงก์</a>` : ''}
@@ -459,11 +478,13 @@
 
   window.renderItinerary = function (container) {
     const trip = currentTrip();
-    const plans = state.itinerary.filter(i => !i.is_idea).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+    const plans = state.itinerary.filter(i => !i.is_idea && !i._stay).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
     const ideas = state.itinerary.filter(i => i.is_idea).sort((a, b) => (b.votes || []).length - (a.votes || []).length);
     const groups = {};
     plans.forEach(i => { (groups[i.day_date] = groups[i.day_date] || []).push(i); });
-    const dates = Object.keys(groups).sort();
+    const stayDays = typeof window.tbStayDays === 'function' ? window.tbStayDays() : [];
+    const dates = [...new Set([...Object.keys(groups), ...stayDays])].filter(Boolean).sort();
+    stayDays.forEach(d => { groups[d] = groups[d] || []; });
     const today = localDate();
     const start = trip?.start_date ? new Date(trip.start_date + 'T00:00:00') : null;
     const dayNo = (d) => start ? Math.round((new Date(d + 'T00:00:00') - start) / 86400000) + 1 : null;
@@ -485,9 +506,10 @@
             return `<div class="it-day" data-day="${esc(d)}">
               <div class="it-day-head">
                 <span class="it-day-badge ${d === today ? 'today' : ''}">${d === today ? 'วันนี้ • ' : ''}${n && n > 0 ? 'วันที่ ' + n + ' • ' : ''}${esc(fmtDate(d))}</span>
-                <span class="it-day-count">${groups[d].length} รายการ${doneN ? ` • ทำแล้ว ${doneN}` : ''}</span>
+                ${groups[d].length ? `<span class="it-day-count">${groups[d].length} กิจกรรม${doneN ? ` • ทำแล้ว ${doneN}` : ''}</span>` : ''}
               </div>
-              ${groups[d].map(itemCard).join('')}
+              ${typeof window.tbStayStrip === 'function' ? window.tbStayStrip(d) : ''}
+              ${groups[d].length ? groups[d].map(itemCard).join('') : `<div class="it-empty-day">ยังไม่มีกิจกรรม${canWrite ? ` • <a href="#" onclick="event.preventDefault();state._itDefaultDate='${esc(d)}';window.TripApp.openItineraryModal();">+ เพิ่ม</a>` : ''}</div>`}
             </div>`;
           }).join('')}
       </div>
