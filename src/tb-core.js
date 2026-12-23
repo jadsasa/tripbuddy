@@ -304,19 +304,24 @@
       cannot_change_self: 'ไม่สามารถเปลี่ยนสิทธิ์/สถานะของบัญชีตัวเองได้',
       invalid_role: 'บทบาทไม่ถูกต้อง',
       signup_disabled: 'ขณะนี้ปิดรับสมัครสมาชิกชั่วคราว',
-      'Signups not allowed': 'ขณะนี้ยังสมัครด้วยอีเมลไม่ได้ ลองสมัครด้วยชื่อผู้ใช้แทน',
-      'Email signups are disabled': 'ขณะนี้ยังสมัครด้วยอีเมลไม่ได้ ลองสมัครด้วยชื่อผู้ใช้แทน',
+      'Signups not allowed': 'ขณะนี้ปิดรับสมัครสมาชิกชั่วคราว',
+      'Email signups are disabled': 'ขณะนี้ปิดรับสมัครสมาชิกชั่วคราว',
+      login_locked: 'ใส่รหัสผ่านผิดหลายครั้ง กรุณารอ 15 นาทีแล้วลองใหม่',
+      'Email link is invalid or has expired': 'ลิงก์หมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่',
+      'Token has expired or is invalid': 'ลิงก์หมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่',
+      'same as the old': 'อีเมลใหม่ต้องไม่ซ้ำกับอีเมลเดิม',
+      'already been registered': 'อีเมลนี้มีบัญชีอื่นใช้อยู่แล้ว',
       signup_rate_limited: 'มีผู้สมัครจำนวนมาก กรุณาลองใหม่ภายหลัง',
-      'Database error saving new user': 'สมัครไม่สำเร็จ ระบบอาจปิดรับสมัครชั่วคราว กรุณาลองใหม่ภายหลัง',
+      'Database error saving new user': 'สมัครไม่สำเร็จ ชื่อผู้ใช้อาจถูกใช้แล้ว หรือระบบปิดรับสมัครชั่วคราว',
       'Email not confirmed': 'ยังไม่ได้ยืนยันอีเมล กรุณากดลิงก์ในอีเมลที่ส่งไป (ดูในโฟลเดอร์สแปมด้วย)',
       'User already registered': 'อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบหรือกดลืมรหัสผ่าน',
       'Unable to validate email': 'รูปแบบอีเมลไม่ถูกต้อง',
       'invalid format': 'รูปแบบอีเมลไม่ถูกต้อง',
       'Password should be': 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร',
-      last_admin: 'คุณเป็นผู้ดูแลระบบคนสุดท้าย ต้องตั้ง Admin คนอื่นก่อน',
+      last_admin: 'คุณเป็นผู้ดูแลระบบคนสุดท้าย ต้องตั้งผู้ดูแลระบบคนอื่นก่อน',
       owner_of_shared_trips: 'ต้องโอนหัวหน้าทริปที่ยังมีสมาชิกคนอื่นก่อน',
       confirm_required: 'พิมพ์คำยืนยันให้ถูกต้อง',
-      trip_limit: 'สร้างทริปได้สูงสุด 20 ทริปต่อบัญชี กรุณาลบทริปเก่าที่ไม่ใช้ก่อน',
+      trip_limit: 'สร้างทริปได้ไม่เกิน 20 ทริปต่อคน ถ้าต้องการเพิ่ม กรุณาติดต่อผู้ดูแลระบบ' + (state.adminContact ? ' (' + state.adminContact + ')' : ''),
       invite_not_found: 'ไม่พบลิงก์เชิญนี้',
       invite_expired: 'ลิงก์เชิญหมดอายุแล้ว ขอลิงก์ใหม่จากหัวหน้าทริป',
       invite_revoked: 'ลิงก์เชิญถูกยกเลิกแล้ว ขอลิงก์ใหม่จากหัวหน้าทริป',
@@ -369,8 +374,8 @@
       container.innerHTML = `
         <div class="card glass empty-state" style="max-width:560px;margin:40px auto;">
           ${window.iconHtml('plane')}
-          <h2 style="margin:8px 0;">ตั้งค่าครั้งแรก: สร้างผู้ดูแลระบบ (Admin)</h2>
-          <p style="margin-bottom:16px;">ยังไม่มีผู้ดูแลระบบ กรุณาสร้างบัญชี Admin คนแรก จากนั้น Admin จะเป็นผู้เพิ่มผู้ใช้คนอื่นในระบบ</p>
+          <h2 style="margin:8px 0;">ตั้งค่าครั้งแรก: สร้างผู้ดูแลระบบ</h2>
+          <p style="margin-bottom:16px;">ยังไม่มีผู้ดูแลระบบ กรุณาสร้างบัญชีผู้ดูแลระบบคนแรก</p>
           <form id="setup-form" class="form-grid" style="text-align:left;">
             <div class="field form-full">
               <label>ชื่อผู้ใช้ (a-z 0-9 . _ - อย่างน้อย 3 ตัว) *</label>
@@ -457,7 +462,6 @@
     if (isLoggedIn()) return;
     if (!signupOn && mode === 'signup') mode = 'login';
     state.authMode = mode;
-    const method = state.signupMethod || 'email';
 
     const tabs = (mode === 'login' || mode === 'signup') && signupOn ? `
       <div class="sp-seg auth-tabs">
@@ -481,28 +485,23 @@
             <button type="button" class="auth-link" data-mode="forgot">ลืมรหัสผ่าน?</button>
             <button type="submit" class="btn btn-primary" id="btn-login">เข้าสู่ระบบ</button>
           </div>
-          ${signupOn ? '' : '<p class="hint form-full">ยังไม่มีบัญชี? ติดต่อผู้ดูแลระบบ (Admin) เพื่อขอสร้างบัญชีให้</p>'}
+          ${signupOn ? '' : '<p class="hint form-full">ขณะนี้ปิดรับสมัครสมาชิกชั่วคราว</p>'}
         </form>`;
     } else if (mode === 'signup') {
       body = `
-        <div class="sp-seg auth-method">
-          <button type="button" data-method="email" class="${method === 'email' ? 'on' : ''}">✉️ ใช้อีเมล</button>
-          <button type="button" data-method="username" class="${method === 'username' ? 'on' : ''}">👤 ใช้ชื่อผู้ใช้</button>
-        </div>
         <form id="signup-form" class="form-grid" style="text-align:left;">
           <div class="field form-full">
             <label>ชื่อที่แสดงในทริป *</label>
             <input class="input" name="display_name" required maxlength="60" autocomplete="nickname" placeholder="เช่น เจษ" />
           </div>
-          ${method === 'email' ? `
-          <div class="field form-full">
+          <div class="field">
+            <label>ชื่อผู้ใช้ (a-z 0-9 . _ - 3–32 ตัว) *</label>
+            <input class="input" name="username" required minlength="3" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" />
+          </div>
+          <div class="field">
             <label>อีเมล *</label>
             <input class="input" name="email" type="email" required autocomplete="email" autocapitalize="none" spellcheck="false" />
-          </div>` : `
-          <div class="field form-full">
-            <label>ชื่อผู้ใช้ (a-z 0-9 . _ - อย่างน้อย 3 ตัว) *</label>
-            <input class="input" name="username" required minlength="3" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" />
-          </div>`}
+          </div>
           <div class="field">
             <label>รหัสผ่าน (อย่างน้อย 6 ตัว) *</label>
             <input class="input" name="password" type="password" required minlength="6" autocomplete="new-password" />
@@ -511,9 +510,7 @@
             <label>ยืนยันรหัสผ่าน *</label>
             <input class="input" name="password2" type="password" required minlength="6" autocomplete="new-password" />
           </div>
-          <p class="hint form-full">${method === 'email'
-            ? 'ระบบจะส่งลิงก์ยืนยันไปที่อีเมล ลืมรหัสผ่านก็ตั้งใหม่เองได้ทางอีเมล'
-            : 'ไม่ต้องใช้อีเมล เข้าใช้งานได้ทันที แต่ถ้าลืมรหัสผ่านต้องให้ผู้ดูแลระบบรีเซ็ตให้'}</p>
+          <p class="hint form-full">ระบบจะส่งลิงก์ยืนยันไปที่อีเมล เข้าสู่ระบบได้ทั้งชื่อผู้ใช้และอีเมล ลืมรหัสผ่านก็ตั้งใหม่เองได้ทางอีเมล</p>
           <div class="form-full" style="display:flex;justify-content:flex-end;">
             <button type="submit" class="btn btn-primary" id="btn-signup">สมัครสมาชิก</button>
           </div>
@@ -526,7 +523,7 @@
             <label>อีเมลที่ใช้สมัคร</label>
             <input class="input" name="email" type="email" required autocomplete="email" autocapitalize="none" spellcheck="false" />
           </div>
-          <p class="hint form-full">ถ้าสมัครด้วยชื่อผู้ใช้ (ไม่มีอีเมล) กรุณาติดต่อผู้ดูแลระบบให้รีเซ็ตรหัสผ่าน</p>
+          <p class="hint form-full">บัญชีเก่าที่ยังไม่มีอีเมล: เข้าสู่ระบบแล้วเพิ่มอีเมลที่เมนู "✉️ อีเมลของฉัน" ก่อน จึงจะใช้ลืมรหัสผ่านได้</p>
           <div class="form-full auth-row">
             <button type="button" class="auth-link" data-mode="login">← กลับไปเข้าสู่ระบบ</button>
             <button type="submit" class="btn btn-primary" id="btn-forgot">ส่งลิงก์ตั้งรหัสใหม่</button>
@@ -554,7 +551,6 @@
       </div>`;
 
     $$('#tab-content [data-mode]').forEach(b => { b.onclick = () => { state.authMode = b.dataset.mode; renderLoginSignup(container); }; });
-    $$('#tab-content [data-method]').forEach(b => { b.onclick = () => { state.signupMethod = b.dataset.method; renderLoginSignup(container); }; });
 
     const lf = $('#login-form');
     if (lf) lf.onsubmit = async (e) => {
@@ -567,7 +563,7 @@
     if (sf) sf.onsubmit = async (e) => {
       e.preventDefault();
       const btn = $('#btn-signup'); if (btn) btn.disabled = true;
-      try { await submitSignup(new FormData(e.target), method); } finally { if (btn) btn.disabled = false; }
+      try { await submitSignup(new FormData(e.target)); } finally { if (btn) btn.disabled = false; }
     };
     const ff = $('#forgot-form');
     if (ff) ff.onsubmit = async (e) => {
@@ -577,30 +573,27 @@
     };
   }
 
-  async function submitSignup(fd, method) {
+  async function submitSignup(fd) {
     const display = String(fd.get('display_name') || '').trim();
     const pw = String(fd.get('password') || '');
+    const uname = String(fd.get('username') || '').trim().toLowerCase();
     if (!display) return toast('กรุณากรอกชื่อที่แสดง');
+    if (uname.length < 3) return toast(authErrorText('username_too_short'));
+    if (!/^[a-z0-9._-]{3,32}$/.test(uname)) return toast(authErrorText('username_invalid'));
     if (pw.length < 6) return toast(authErrorText('password_too_short'));
     if (pw !== String(fd.get('password2') || '')) return toast('รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน');
-    if (method === 'username') {
-      const uname = String(fd.get('username') || '').trim().toLowerCase();
-      if (uname.length < 3) return toast(authErrorText('username_too_short'));
-      if (!/^[a-z0-9._-]+$/.test(uname)) return toast(authErrorText('username_invalid'));
-      const { error } = await state.sb.rpc('self_signup_local', { p_username: uname, p_password: pw, p_display_name: display });
-      if (error) return toast('สมัครไม่สำเร็จ: ' + authErrorText(error));
-      toast('สมัครสมาชิกสำเร็จ กำลังเข้าสู่ระบบ...');
-      state.authMode = null;
-      await signInLocal(uname, pw);
-      return;
-    }
     const email = String(fd.get('email') || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('รูปแบบอีเมลไม่ถูกต้อง');
     if (email.endsWith('@' + LOCAL_EMAIL_DOMAIN)) return toast('ใช้อีเมลนี้สมัครไม่ได้');
+    const { data: free, error: avErr } = await state.sb.rpc('username_available', { p_username: uname });
+    if (avErr) return toast('สมัครไม่สำเร็จ: ' + authErrorText(avErr));
+    if (!free) return toast(authErrorText('username_exists'));
     const inv = pendingInvite();
+    const meta = { display_name: display, username: uname };
+    if (inv) meta.invite_token = inv; // เก็บลิงก์เชิญไว้กับบัญชี ยืนยันอีเมลจากเครื่องไหนก็เข้าทริปถูก
     const { data, error } = await state.sb.auth.signUp({
       email, password: pw,
-      options: { data: { display_name: display }, emailRedirectTo: appBaseUrl() + (inv ? '?invite=' + inv : '') }
+      options: { data: meta, emailRedirectTo: appBaseUrl() }
     });
     if (error) return toast('สมัครไม่สำเร็จ: ' + authErrorText(error));
     if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
@@ -608,7 +601,7 @@
     }
     if (data && data.session) { state.authMode = null; toast('สมัครสมาชิกสำเร็จ'); await runAfterLogin(); return; }
     state.authSentTitle = 'ยืนยันอีเมลเพื่อเริ่มใช้งาน';
-    state.authSentText = `ส่งลิงก์ยืนยันไปที่ ${email} แล้ว กดลิงก์ในอีเมลเพื่อเปิดใช้งานบัญชี แล้วระบบจะพาเข้าสู่ระบบให้`;
+    state.authSentText = `ส่งลิงก์ยืนยันไปที่ ${email} แล้ว เปิดอีเมลแล้วกด "ยืนยันอีเมล" ระบบจะพาเข้าสู่ระบบให้`;
     state.authMode = 'sent';
     renderLoginSignup();
   }
@@ -616,7 +609,7 @@
   async function submitForgot(email) {
     email = String(email || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('รูปแบบอีเมลไม่ถูกต้อง');
-    if (email.endsWith('@' + LOCAL_EMAIL_DOMAIN)) return toast('บัญชีแบบชื่อผู้ใช้ต้องให้ผู้ดูแลระบบรีเซ็ตรหัสผ่าน');
+    if (email.endsWith('@' + LOCAL_EMAIL_DOMAIN)) return toast('บัญชีนี้ยังไม่มีอีเมลจริง เข้าสู่ระบบแล้วเพิ่มอีเมลก่อน');
     const { error } = await state.sb.auth.resetPasswordForEmail(email, { redirectTo: appBaseUrl() });
     if (error) return toast('ส่งอีเมลไม่สำเร็จ: ' + authErrorText(error));
     state.authSentTitle = 'ส่งลิงก์ตั้งรหัสผ่านใหม่แล้ว';
@@ -650,8 +643,11 @@
   }
 
   async function acceptPendingInvite() {
-    const inv = pendingInvite();
-    if (!inv || !isLoggedIn()) return;
+    if (!isLoggedIn()) return;
+    const metaInv = String(state.user?.user_metadata?.invite_token || '').toLowerCase();
+    const inv = pendingInvite() || (/^[a-f0-9]{16,64}$/.test(metaInv) ? metaInv : '');
+    if (metaInv) { try { await state.sb.auth.updateUser({ data: { invite_token: null } }); } catch (_) { /* ignore */ } }
+    if (!inv) return;
     const { data, error } = await state.sb.rpc('accept_trip_invite', { p_token: inv });
     clearInvite();
     if (error) { toast('เข้าร่วมทริปไม่สำเร็จ: ' + authErrorText(error)); return; }
@@ -669,9 +665,9 @@
     if (!btn) {
       btn = document.createElement('button');
       btn.id = 'btn-admin-users';
-      btn.className = 'btn btn-primary btn-sm';
+      btn.className = 'btn btn-glass btn-sm';
       btn.style.padding = '4px 10px';
-      btn.textContent = 'จัดการผู้ใช้';
+      btn.textContent = '⚙️ ตั้งค่าระบบ';
       btn.onclick = () => openUserAdmin();
       const logout = $('#btn-logout');
       if (logout) pill.insertBefore(btn, logout);
@@ -696,6 +692,149 @@
       else pill.appendChild(btn);
     }
     return btn;
+  }
+
+  // ---------- อีเมลของฉัน (เพิ่ม/เปลี่ยน) ----------
+  function hasRealEmail() {
+    const e = String(state.user?.email || '').toLowerCase();
+    return !!e && !e.endsWith('@' + LOCAL_EMAIL_DOMAIN);
+  }
+
+  function ensureEmailButton() {
+    const pill = $('#user-pill');
+    if (!pill) return null;
+    let btn = $('#btn-my-email');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'btn-my-email';
+      btn.className = 'btn btn-glass btn-sm';
+      btn.style.padding = '4px 10px';
+      btn.onclick = () => openMyEmail();
+      const pw = $('#btn-change-password');
+      pill.insertBefore(btn, pw || $('#btn-logout') || null);
+    }
+    btn.textContent = hasRealEmail() || !isLoggedIn() ? '✉️ อีเมลของฉัน' : '✉️ เพิ่มอีเมล (แนะนำ)';
+    return btn;
+  }
+
+  function renderEmailNudge() {
+    let bar = $('#tb-email-nudge');
+    const need = isLoggedIn() && state.user && !hasRealEmail() && !sessionStorage.getItem('tb_email_nudge_off');
+    if (!need) { if (bar) bar.remove(); return; }
+    if (bar) return;
+    const host = $('#tab-content');
+    if (!host || !host.parentNode) return;
+    bar = document.createElement('div');
+    bar.id = 'tb-email-nudge';
+    bar.className = 'tb-email-nudge';
+    bar.innerHTML = `<span>✉️ บัญชีนี้ยังไม่มีอีเมล เพิ่มอีเมลไว้เพื่อใช้ "ลืมรหัสผ่าน" ได้เอง</span>
+      <span class="tb-en-actions"><button type="button" class="btn btn-primary btn-sm" id="tb-en-add">เพิ่มอีเมล</button>
+      <button type="button" class="btn btn-glass btn-sm" id="tb-en-close" aria-label="ปิด">✕</button></span>`;
+    host.parentNode.insertBefore(bar, host);
+    $('#tb-en-add').onclick = () => openMyEmail();
+    $('#tb-en-close').onclick = () => { try { sessionStorage.setItem('tb_email_nudge_off', '1'); } catch (_) { /* ignore */ } bar.remove(); };
+  }
+
+  function openMyEmail() {
+    if (!isLoggedIn()) return;
+    const real = hasRealEmail();
+    const pending = state.user?.new_email || '';
+    openModal(real ? '✉️ อีเมลของฉัน' : '✉️ เพิ่มอีเมล', `
+      <form id="email-form" class="form-grid">
+        <div class="field form-full"><label>อีเมลปัจจุบัน</label>
+          <div class="input" style="opacity:.8;">${real ? esc(state.user.email) : 'ยังไม่มี'}</div>
+          ${pending ? `<div class="hint">รอยืนยัน: ${esc(pending)} (เปิดอีเมลแล้วกดยืนยัน)</div>` : ''}</div>
+        <div class="field form-full"><label>${real ? 'อีเมลใหม่' : 'อีเมล'} *</label>
+          <input class="input" type="email" name="email" required autocomplete="email" autocapitalize="none" spellcheck="false" /></div>
+        <div class="field form-full"><label>รหัสผ่านปัจจุบัน (เพื่อยืนยันว่าเป็นคุณ) *</label>
+          <input class="input" type="password" name="pw" required autocomplete="current-password" /></div>
+        <p class="hint form-full">ระบบจะส่งลิงก์ยืนยันไปที่อีเมลใหม่ อีเมลจะเปลี่ยนหลังกดยืนยันแล้วเท่านั้น หลังจากนั้นเข้าสู่ระบบได้ทั้งชื่อผู้ใช้และอีเมล</p>
+        <div class="form-full" style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn btn-glass" onclick="window.TripApp.closeModal()">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary" id="btn-email-save">ส่งลิงก์ยืนยัน</button>
+        </div>
+      </form>`);
+    $('#email-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const email = String(fd.get('email') || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith('@' + LOCAL_EMAIL_DOMAIN)) return toast('รูปแบบอีเมลไม่ถูกต้อง');
+      if (email === String(state.user.email || '').toLowerCase()) return toast(authErrorText('same as the old'));
+      const btn = $('#btn-email-save'); if (btn) btn.disabled = true;
+      try {
+        const { data: ok, error: vErr } = await state.sb.rpc('verify_my_password', { p_password: String(fd.get('pw') || '') });
+        if (vErr) return toast('ไม่สำเร็จ: ' + authErrorText(vErr));
+        if (!ok) return toast(authErrorText('wrong_password'));
+        const { error } = await state.sb.auth.updateUser({ email }, { emailRedirectTo: appBaseUrl() });
+        if (error) return toast('ส่งลิงก์ไม่สำเร็จ: ' + authErrorText(error));
+        closeModal();
+        openModal('📬 ตรวจสอบอีเมล', `<p>ส่งลิงก์ยืนยันไปที่ <strong>${esc(email)}</strong> แล้ว เปิดอีเมลแล้วกด "ยืนยันอีเมลใหม่"</p>
+          <p class="hint">ไม่เห็นอีเมล? ดูในโฟลเดอร์สแปม/อีเมลขยะ</p>`);
+      } finally { if (btn) btn.disabled = false; }
+    };
+  }
+
+  // ---------- หน้ายืนยันจากลิงก์ในอีเมล (กันระบบสแกนลิงก์ของ Hotmail/Outlook กดแทน) ----------
+  function verifyParams() {
+    try {
+      const p = new URLSearchParams(location.search);
+      const th = p.get('tb_verify') || '';
+      const type = p.get('type') || '';
+      if (!/^[A-Za-z0-9_-]{10,200}$/.test(th)) return null;
+      if (!['signup', 'email', 'recovery', 'email_change', 'invite', 'magiclink'].includes(type)) return null;
+      return { th, type };
+    } catch (_) { return null; }
+  }
+  function clearVerifyParams() {
+    try {
+      const p = new URLSearchParams(location.search);
+      ['tb_verify', 'type'].forEach(k => p.delete(k));
+      history.replaceState({}, '', location.pathname + (p.toString() ? '?' + p : '') + location.hash);
+    } catch (_) { /* ignore */ }
+  }
+  function renderVerifyPage(v) {
+    const container = $('#tab-content');
+    if (!container) return;
+    const txt = {
+      recovery: ['🔑', 'ตั้งรหัสผ่านใหม่', 'กดปุ่มด้านล่างเพื่อไปตั้งรหัสผ่านใหม่', 'ตั้งรหัสผ่านใหม่'],
+      email_change: ['✉️', 'ยืนยันอีเมลใหม่', 'กดปุ่มด้านล่างเพื่อยืนยันว่าอีเมลนี้เป็นของคุณ', 'ยืนยันอีเมลใหม่']
+    }[v.type] || ['✅', 'ยืนยันอีเมล', 'กดปุ่มด้านล่างเพื่อยืนยันอีเมลและเริ่มใช้งาน TripBuddy', 'ยืนยันอีเมล'];
+    container.innerHTML = `
+      <div class="card glass empty-state auth-card" style="max-width:520px;margin:40px auto;">
+        <div style="font-size:2.4rem;">${txt[0]}</div>
+        <h2 style="margin:8px 0 4px;">${txt[1]}</h2>
+        <p style="margin-bottom:16px;">${txt[2]}</p>
+        <div class="auth-row" style="justify-content:center;gap:8px;">
+          <button type="button" class="btn btn-primary" id="btn-verify-go">${txt[3]}</button>
+        </div>
+        <p class="hint" id="verify-msg" style="margin-top:12px;"></p>
+      </div>`;
+    $('#btn-verify-go').onclick = async () => {
+      const btn = $('#btn-verify-go'); btn.disabled = true;
+      $('#verify-msg').textContent = 'กำลังตรวจสอบ...';
+      const type = v.type === 'signup' ? 'email' : v.type;
+      if (v.type === 'recovery') state._recoveryPending = true;
+      const { error } = await state.sb.auth.verifyOtp({ token_hash: v.th, type });
+      clearVerifyParams();
+      state._verifyOpen = false;
+      if (error) {
+        state._recoveryPending = false;
+        $('#verify-msg').textContent = authErrorText(error);
+        btn.textContent = 'ไปหน้าเข้าสู่ระบบ'; btn.disabled = false;
+        btn.onclick = async () => {
+          state.authMode = v.type === 'recovery' ? 'forgot' : 'login';
+          await refreshSession();
+          if (isLoggedIn()) await runAfterLogin(); else renderAuthGate();
+        };
+        return;
+      }
+      await refreshSession();
+      state.loadedUserId = null;
+      if (v.type === 'email_change') toast('เปลี่ยนอีเมลเรียบร้อยแล้ว');
+      else if (v.type !== 'recovery') toast('ยืนยันอีเมลเรียบร้อยแล้ว 🎉');
+      await runAfterLogin();
+      if (v.type === 'recovery') setTimeout(() => { state._recoveryPending = false; openRecoveryPassword(); }, 300);
+    };
   }
 
   function openChangePassword() {
@@ -734,11 +873,14 @@
     const adminBtn = ensureAdminButton();
     const pwBtn = ensurePasswordButton();
     if (pwBtn) pwBtn.style.display = isLoggedIn() ? 'inline-flex' : 'none';
+    const emBtn = ensureEmailButton();
+    if (emBtn) emBtn.style.display = isLoggedIn() ? 'inline-flex' : 'none';
+    renderEmailNudge();
     if (isLoggedIn()) {
       pill.style.display = 'inline-flex';
       const uname = state.profile?.username || (state.user.email || '').split('@')[0] || state.user.id;
       const display = state.profile?.display_name || uname;
-      label.textContent = isAdmin() ? `${display} (Admin)` : display;
+      label.textContent = isAdmin() ? `${display} (ผู้ดูแลระบบ)` : display;
       label.title = `@${uname}`;
       if (logoutBtn) logoutBtn.style.display = 'inline-flex';
       if (adminBtn) adminBtn.style.display = isAdmin() ? 'inline-flex' : 'none';
@@ -775,10 +917,15 @@
   async function signInLocal(username, password) {
     const uname = String(username || '').trim().toLowerCase();
     if (!uname || !password) { toast('กรุณากรอกชื่อผู้ใช้/อีเมล และรหัสผ่าน'); return false; }
-    const { error } = await state.sb.auth.signInWithPassword({
-      email: uname.includes('@') ? uname : usernameToEmail(uname),
-      password: String(password)
-    });
+    let email = uname;
+    if (!uname.includes('@')) {
+      // ฐานข้อมูลตรวจรหัสผ่านก่อน แล้วจึงบอกอีเมลของบัญชีนั้น (คนไม่รู้รหัสผ่านจะไม่เห็นอีเมลของใคร)
+      const { data: found, error: lkErr } = await state.sb.rpc('login_lookup', { p_username: uname, p_password: String(password) });
+      if (lkErr) { toast('เข้าสู่ระบบไม่สำเร็จ: ' + authErrorText(lkErr)); return false; }
+      if (!found) { toast('เข้าสู่ระบบไม่สำเร็จ: ' + authErrorText('Invalid login credentials')); return false; }
+      email = found;
+    }
+    const { error } = await state.sb.auth.signInWithPassword({ email, password: String(password) });
     if (error) { toast('เข้าสู่ระบบไม่สำเร็จ: ' + authErrorText(error)); return false; }
     toast('เข้าสู่ระบบสำเร็จ');
     await runAfterLogin();
@@ -836,7 +983,7 @@
     renderUserBar();
     if (!isLoggedIn()) { renderAuthGate(); return; }
 
-    // ต้องเป็น Local User ที่ผู้ดูแลระบบสร้างให้ (มี profile) เท่านั้น
+    // ต้องมี profile (สร้างอัตโนมัติตอนสมัคร)
     const prof = await loadProfile();
     if (prof.ok && !state.profile) {
       toast('ไม่พบข้อมูลบัญชีนี้ กรุณาติดต่อผู้ดูแลระบบ');
@@ -851,6 +998,7 @@
     }
     renderUserBar();
 
+    try { const { data: st } = await state.sb.rpc('get_signup_settings'); state.adminContact = (st && st.admin_contact) || ''; } catch (_) { /* ignore */ }
     await acceptPendingInvite();
     // ทางลัดจากไอคอนแอป (manifest shortcuts): ?tab=... / ?action=expense
     try {
@@ -885,7 +1033,7 @@
   async function openUserAdmin() {
     if (!isAdmin()) return toast(authErrorText('not_admin'));
     openModal(
-      `${window.iconHtml('users')} จัดการผู้ใช้ (Local User)`,
+      `⚙️ ตั้งค่าระบบ`,
       `<div id="user-admin-body" class="empty-state" style="padding:16px;">กำลังโหลด...</div>`,
       true
     );
@@ -908,25 +1056,14 @@
     body.innerHTML = `
       <div class="auth-admin-signup">
         <div><div style="font-weight:700;">เปิดให้สมัครสมาชิกเอง</div>
-          <div class="hint">${signupOn ? 'เปิดอยู่: ใครก็สมัครด้วยอีเมลหรือชื่อผู้ใช้ แล้วสร้างทริปเองได้' : 'ปิดอยู่: สร้างบัญชีได้เฉพาะผู้ดูแลระบบ (ลิงก์เชิญยังใช้ได้กับคนที่มีบัญชีแล้ว)'}</div></div>
+          <div class="hint">${signupOn ? 'เปิดอยู่: ใครก็สมัครด้วยอีเมลแล้วสร้างทริปเองได้' : 'ปิดอยู่: ไม่รับสมาชิกใหม่ (ลิงก์เชิญยังใช้ได้กับคนที่มีบัญชีแล้ว)'}</div></div>
         <button type="button" class="btn ${signupOn ? 'btn-glass' : 'btn-primary'} btn-sm" id="btn-toggle-signup">${signupOn ? 'ปิดการสมัคร' : 'เปิดการสมัคร'}</button>
       </div>
-      <form id="admin-create-form" class="form-grid" style="margin-bottom:18px;">
-        <div class="field">
-          <label>ชื่อผู้ใช้ (a-z 0-9 . _ -) *</label>
-          <input class="input" name="username" required minlength="3" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="เช่น somchai" />
-        </div>
-        <div class="field">
-          <label>ชื่อที่แสดง</label>
-          <input class="input" name="display_name" autocomplete="off" placeholder="เช่น สมชาย" />
-        </div>
-        <div class="field form-full">
-          <label>รหัสผ่านเริ่มต้น (อย่างน้อย 6 ตัว) *</label>
-          <input class="input" name="password" type="text" required minlength="6" autocomplete="new-password" placeholder="แจ้งรหัสนี้ให้ผู้ใช้" />
-        </div>
-        <div class="form-full" style="display:flex;justify-content:flex-end;">
-          <button type="submit" class="btn btn-primary">+ เพิ่มผู้ใช้</button>
-        </div>
+      <form id="admin-contact-form" class="auth-admin-signup" style="margin-bottom:18px;">
+        <div style="flex:1;min-width:200px;"><div style="font-weight:700;">ช่องทางติดต่อผู้ดูแลระบบ</div>
+          <div class="hint">แสดงเมื่อมีคนสร้างทริปครบ 20 ทริป เช่น LINE ID หรืออีเมล</div>
+          <input class="input" name="contact" maxlength="200" value="${esc(state.adminContact || '')}" placeholder="เช่น LINE: @tripbuddy" style="margin-top:6px;" /></div>
+        <button type="submit" class="btn btn-glass btn-sm">บันทึก</button>
       </form>
       <h4 style="margin-bottom:8px;">ผู้ใช้ทั้งหมด (${users.length})</h4>
       <div class="item-list">
@@ -934,16 +1071,15 @@
           <div class="list-row">
             <div class="row-left">
               <div>
-                <div style="font-weight:700;">${esc(u.display_name || u.username)} <span class="tag">${u.role === 'admin' ? 'Admin' : 'ผู้ใช้'}</span>${u.is_active === false ? ' <span class="tag tag-archived">ปิดใช้งาน</span>' : ''}</div>
+                <div style="font-weight:700;">${esc(u.display_name || u.username)} <span class="tag">${u.role === 'admin' ? 'ผู้ดูแลระบบ' : 'ผู้ใช้'}</span>${u.is_active === false ? ' <span class="tag tag-archived">ปิดใช้งาน</span>' : ''}</div>
                 <div style="font-size:0.78rem;color:var(--text-muted);">@${esc(u.username)} • ${u.trip_count || 0} ทริป • สร้างเมื่อ ${fmtDateTime(u.created_at)}</div>
               </div>
             </div>
             <div class="row-right" style="flex-wrap:wrap;justify-content:flex-end;">
-              <button class="btn btn-glass btn-sm" onclick="window.TripApp.adminManageTrips('${esc(u.id)}')">ทริป</button>
               <button class="btn btn-glass btn-sm" onclick="window.TripApp.adminRename('${esc(u.id)}')">เปลี่ยนชื่อ</button>
               <button class="btn btn-glass btn-sm" onclick="window.TripApp.adminResetPassword('${esc(u.id)}')">รีเซ็ตรหัสผ่าน</button>
               ${u.id === state.user?.id ? '' : `
-                <button class="btn btn-glass btn-sm" onclick="window.TripApp.adminToggleRole('${esc(u.id)}')">${u.role === 'admin' ? 'ลดเป็นผู้ใช้' : 'ตั้งเป็น Admin'}</button>
+                <button class="btn btn-glass btn-sm" onclick="window.TripApp.adminToggleRole('${esc(u.id)}')">${u.role === 'admin' ? 'ลดเป็นผู้ใช้' : 'ตั้งเป็นผู้ดูแลระบบ'}</button>
                 <button class="btn btn-glass btn-sm" onclick="window.TripApp.adminToggleActive('${esc(u.id)}')">${u.is_active === false ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</button>
                 <button class="btn btn-danger-soft btn-sm" onclick="window.TripApp.adminDeleteUser('${esc(u.id)}')">ลบ</button>`}
             </div>
@@ -959,17 +1095,13 @@
       toast(!signupOn ? 'เปิดให้สมัครสมาชิกเองแล้ว' : 'ปิดการสมัครสมาชิกเองแล้ว');
       refreshUserAdmin();
     };
-    $('#admin-create-form').onsubmit = async (e) => {
+    $('#admin-contact-form').onsubmit = async (e) => {
       e.preventDefault();
-      const fd = new FormData(e.target);
-      const { data: created, error: cErr } = await state.sb.rpc('admin_create_local_user', {
-        p_username: String(fd.get('username') || '').trim(),
-        p_password: String(fd.get('password') || ''),
-        p_display_name: String(fd.get('display_name') || '').trim()
-      });
-      if (cErr) return toast('เพิ่มผู้ใช้ไม่สำเร็จ: ' + authErrorText(cErr));
-      toast(`เพิ่มผู้ใช้ "${created?.username || ''}" แล้ว`);
-      await refreshUserAdmin();
+      const v = String(new FormData(e.target).get('contact') || '').trim();
+      const { error: e3 } = await state.sb.rpc('admin_set_admin_contact', { p_contact: v });
+      if (e3) return toast('บันทึกไม่สำเร็จ: ' + authErrorText(e3));
+      state.adminContact = v;
+      toast('บันทึกช่องทางติดต่อแล้ว');
     };
   }
 
@@ -1054,10 +1186,10 @@
       state.user = session?.user || null;
       setTimeout(async () => {
         renderUserBar();
-        if (event === 'PASSWORD_RECOVERY' && state.user) setTimeout(openRecoveryPassword, 600);
+        if (event === 'PASSWORD_RECOVERY' && state.user && !state._recoveryPending) setTimeout(openRecoveryPassword, 600);
         if (state.user) {
           // SIGNED_IN ยังถูกยิงซ้ำเมื่อกลับมาที่แท็บ จึงโหลดใหม่เฉพาะเมื่อเป็นผู้ใช้คนใหม่
-          if (event === 'SIGNED_IN' && state.loadedUserId !== state.user.id) {
+          if (event === 'SIGNED_IN' && state.loadedUserId !== state.user.id && !state._verifyOpen) {
             await runAfterLogin();
           }
         } else {
@@ -1069,6 +1201,16 @@
       }, 0);
     });
 
+    const vp = verifyParams();
+    if (vp) {
+      // ต้องให้ผู้ใช้กดปุ่มก่อน ระบบสแกนลิงก์ในอีเมลจะไม่ทำให้ลิงก์ถูกใช้ไป
+      await refreshSession();
+      setLiveStatus(false, 'ยืนยันอีเมล');
+      renderTopBar();
+      state._verifyOpen = true;
+      renderVerifyPage(vp);
+      return;
+    }
     await refreshSession();
     if (!isLoggedIn()) {
       setLiveStatus(false, 'ต้องล็อกอิน');
@@ -1300,7 +1442,7 @@
         <div class="card glass empty-state">
           ${window.iconHtml('plane')}
           <h2 style="margin:8px 0;">ยังไม่มีทริปในบัญชีนี้</h2>
-          <p style="margin-bottom:16px;">สร้างทริปใหม่ หรือให้หัวหน้าทริป/Admin เพิ่มคุณเข้าทริปที่มีอยู่แล้ว</p>
+          <p style="margin-bottom:16px;">สร้างทริปแรกของคุณ หรือขอลิงก์เชิญจากหัวหน้าทริปเพื่อเข้าร่วมทริปของเพื่อน</p>
           <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
             <button class="btn btn-primary" onclick="window.TripApp.openTripModal()">+ สร้างทริปแรกของคุณ</button>
           </div>
@@ -1466,7 +1608,7 @@
     openModal(`${window.iconHtml('archive')} ทริปทั้งหมด`, `
       <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
         <button class="btn btn-primary" onclick="window.TripApp.openTripModal()">+ สร้างทริปใหม่</button>
-        <div class="hint" style="flex:1;min-width:200px;align-self:center;">เพื่อนเข้าทริปได้เมื่อหัวหน้าทริปหรือ Admin เพิ่มให้ที่หน้าสมาชิก</div>
+        <div class="hint" style="flex:1;min-width:200px;align-self:center;">เพื่อนเข้าทริปได้ผ่านลิงก์เชิญจากหัวหน้าทริป</div>
       </div>
       <h4 style="margin-bottom:8px;">ทริปที่กำลังใช้งาน (${active.length})</h4>
       ${renderTripList(active)}
@@ -1527,7 +1669,7 @@
           <div class="field form-full">
             <label>เพิ่มสมาชิกเริ่มต้น (คั่นด้วยเครื่องหมายจุลภาค , )</label>
             <input class="input" name="initial_members" placeholder="เช่น มินท์, เจมส์, พลอย" value="${esc(state.profile?.display_name || 'ฉัน')}" />
-            <div class="hint">ชื่อแรกจะผูกกับบัญชีของคุณ (เพื่อนที่มีบัญชีให้ Admin เพิ่มเข้าทริป หรือใช้รหัสทริปเข้าร่วม ระบบจะสร้างสมาชิกให้เอง)</div>
+            <div class="hint">ชื่อแรกจะผูกกับบัญชีของคุณ (ชวนเพื่อนเข้าทริปด้วยลิงก์เชิญ ระบบจะสร้างสมาชิกให้เอง)</div>
           </div>
         ` : ''}
         <div class="form-full" style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
@@ -2214,7 +2356,7 @@ ${rows.map(e => `<tr><td>${esc(fmtDate(e.expense_date))}</td><td>${esc(e.title)}
       const u = (state.adminUsers || []).find(x => x.id === userId);
       if (!u) return;
       const next = u.role === 'admin' ? 'member' : 'admin';
-      if (!confirm(next === 'admin' ? `ตั้ง "${u.display_name || u.username}" เป็นผู้ดูแลระบบ (Admin)?` : `ลดสิทธิ์ "${u.display_name || u.username}" เป็นผู้ใช้ทั่วไป?`)) return;
+      if (!confirm(next === 'admin' ? `ตั้ง "${u.display_name || u.username}" เป็นผู้ดูแลระบบ?` : `ลดสิทธิ์ "${u.display_name || u.username}" เป็นผู้ใช้ทั่วไป?`)) return;
       const { error } = await state.sb.rpc('admin_set_user_role', { p_user_id: userId, p_role: next });
       if (error) return toast('เปลี่ยนบทบาทไม่สำเร็จ: ' + authErrorText(error));
       toast('เปลี่ยนบทบาทแล้ว');

@@ -37,7 +37,8 @@ async function scenario(name, cfg, fn) {
       signInWithPassword: async (a) => { calls.signin = (calls.signin||[]).concat([a]); return { error: null }; },
       signUp: async (a) => { calls.signup = a; return cfg.signUpResult || { data: { user: { identities: [{}] }, session: null }, error: null }; },
       resetPasswordForEmail: async (e, o) => { calls.reset = [e, o]; return { error: null }; },
-      updateUser: async (a) => { calls.updated = a; return { error: null }; },
+      updateUser: async (a, o) => { calls.updated = (calls.updated||[]).concat([[a, o]]); return { error: null }; },
+      verifyOtp: async (a) => { calls.verify = a; if (cfg.verifyOk === false) return { error: { message: 'Email link is invalid or has expired' } }; session = { user: cfg.verifyUser || { id: 'U1', email: 'a@b.co' } }; return { data: { session }, error: null }; },
       signOut: async () => { session = null; return {}; }
     },
     rpc: async (n, a) => { calls.rpc.push([n, a]); const r = cfg.rpc?.[n]; return r ? (typeof r==='function'? r(a): r) : { data: null, error: null }; },
@@ -198,18 +199,9 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     r.guestInserts = calls.ops.filter(o=>o.table==='trip_members'&&o.op==='insert').map(o=>o.payload.length);
     return r;
   });
-  await scenario('v7 admin bulk + overview', { ...base('admin'), rpc: { ...base('admin').rpc, admin_create_local_user:(a)=> a.p_username==='dup' ? {data:null,error:{message:'username_exists'}} : {data:{username:a.p_username},error:null}, admin_members_overview:{data:[{id:'U1',username:'a',display_name:'A',role:'admin',is_active:true,must_change_password:false,last_sign_in_at:'2026-12-18T00:00:00Z',trips:[{id:'T1',name:'ทริป',access:'owner'}]},{id:'U2',username:'b',display_name:'B',role:'member',is_active:true,must_change_password:true,last_sign_in_at:null,trips:[]}],error:null} } }, async (w, calls) => {
-    await w.TripApp.openUserAdmin(); await sleep(60);
-    const d = w.document; const r = { extraBar: !!d.querySelector('#admin-extra-bar') };
-    w.TripApp.adminBulkCreate(); d.querySelector('#bulk-text').value = 'mint, มินท์\ndup\nbad name\nmint'; d.querySelector('#bulk-run').click(); await sleep(80);
-    const rows = [...d.querySelectorAll('#bulk-result tr')].slice(1).map(tr=>[...tr.children].map(td=>td.textContent));
-    r.rows = rows.map(x=>[x[0], x[2].length, x[3]]);
-    r.createCalls = calls.rpc.filter(c=>c[0]==='admin_create_local_user').map(c=>[c[1].p_username, c[1].p_password.length]);
-    await w.TripApp.adminMembersOverview(); await sleep(40);
-    r.overviewNever = d.querySelector('#ov-list').textContent.includes('ยังไม่เคยล็อกอิน');
-    d.querySelector('#ov-never').checked = true; d.querySelector('#ov-never').dispatchEvent(new w.Event('change'));
-    r.neverOnly = d.querySelectorAll('#ov-list .list-row').length;
-    return r;
+  await scenario('v7 admin bulk removed', base('admin'), async (w) => {
+    w.TripApp.openUserAdmin(); await sleep(120);
+    return { bulkBtn: !!w.document.querySelector('[onclick*="adminBulkCreate"]'), overviewBtn: !!w.document.querySelector('[onclick*="adminMembersOverview"]') };
   });
 
   const today = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
@@ -220,6 +212,7 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     { id:'I4', trip_id:'T1', day_date: today, time_start:'09:00', activity:'evil', link_url:'javascript:alert(1)', kind:'other', created_by:'U1' }
   ];
   const v9 = (extra={}) => { const b = base('member'); return { ...b, tables: { ...b.tables, trip_trips:[{...trip, created_by:'U1', ...(extra.trip||{})}], trip_itinerary: itin, trip_expenses: extra.expenses || expenses } }; };
+
   await scenario('v9 itinerary render', v9(), async (w) => {
     w.TripApp.setTab('itinerary'); await sleep(60);
     const d = w.document, c = d.querySelector('#tab-content');
@@ -460,25 +453,82 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
   const fill = (w, form, vals) => { for (const [k, v] of Object.entries(vals)) q(w, `${form} [name="${k}"]`).value = v; };
   const submit = async (w, form) => { q(w, form).dispatchEvent(new w.Event('submit', { cancelable: true })); await sleep(60); };
 
-  await scenario('S1 gate + email signup', anon(), async (w, calls) => {
+  await scenario('S1 gate + email signup', anon({ rpc: { username_available: { data: true, error: null } } }), async (w, calls) => {
     const r = {};
     r.tabs = [...w.document.querySelectorAll('.auth-tabs button')].map(b => b.textContent);
     r.loginLabel = q(w, '#login-form label').textContent;
     q(w, '.auth-tabs [data-mode="signup"]').click(); await sleep(60);
     r.methods = [...w.document.querySelectorAll('.auth-method button')].map(b => b.textContent);
-    fill(w, '#signup-form', { display_name: 'เจษ', email: 'Jad@Example.com', password: 'secret1', password2: 'secret1' });
+    fill(w, '#signup-form', { display_name: 'เจษ', username: 'Jad_1', email: 'Jad@Example.com', password: 'secret1', password2: 'secret1' });
     await submit(w, '#signup-form');
-    r.signup = calls.signup && { email: calls.signup.email, dn: calls.signup.options.data.display_name, redirect: calls.signup.options.emailRedirectTo };
+    r.signup = calls.signup && { email: calls.signup.email, meta: calls.signup.options.data, redirect: calls.signup.options.emailRedirectTo };
     r.sent = /ยืนยันอีเมล/.test(w.document.querySelector('#tab-content').textContent);
     return r;
   });
 
-  await scenario('S2 username signup', anon({ rpc: { self_signup_local: { data: { username: 'newbie' }, error: null } } }), async (w, calls) => {
+  await scenario('S2 username taken + username login', anon({ rpc: { username_available: { data: false, error: null }, login_lookup: (a) => ({ data: a.p_password === 'right1' ? 'real@mail.com' : null, error: null }) } }), async (w, calls) => {
+    const r = { selfSignupInCode: /self_signup_local/.test(w.document.documentElement.outerHTML) };
     q(w, '.auth-tabs [data-mode="signup"]').click(); await sleep(60);
-    q(w, '.auth-method [data-method="username"]').click(); await sleep(60);
-    fill(w, '#signup-form', { display_name: 'นิว', username: 'NewBie', password: 'secret1', password2: 'secret1' });
+    r.noMethodTabs = !q(w, '.auth-method');
+    fill(w, '#signup-form', { display_name: 'นิว', username: 'jad', email: 'n@x.co', password: 'secret1', password2: 'secret1' });
     await submit(w, '#signup-form');
-    return { rpc: calls.rpc.find(c => c[0] === 'self_signup_local'), signin: calls.signin && calls.signin[0].email };
+    r.blocked = !calls.signup;
+    q(w, '.auth-tabs [data-mode="login"]').click(); await sleep(60);
+    fill(w, '#login-form', { username: 'Jad', password: 'wrong' }); await submit(w, '#login-form');
+    r.wrongNoSignin = !calls.signin;
+    fill(w, '#login-form', { username: 'Jad', password: 'right1' }); await submit(w, '#login-form');
+    r.lookup = calls.rpc.filter(c => c[0] === 'login_lookup').map(c => c[1].p_username);
+    r.signinEmail = calls.signin && calls.signin[0].email;
+    return r;
+  });
+
+  await scenario('P1 verify page (scanner-safe)', anon({ url: 'https://x.test/?tb_verify=pkce_abcdef0123456789&type=signup' }), async (w, calls) => {
+    const r = { page: q(w, '#btn-verify-go')?.textContent, noAutoVerify: !calls.verify };
+    q(w, '#btn-verify-go').click(); await sleep(200);
+    r.verify = calls.verify; r.urlClean = !w.location.search.includes('tb_verify');
+    return r;
+  });
+
+  await scenario('P2 verify recovery', { ...anon({ url: 'https://x.test/?tb_verify=pkce_abcdef0123456789&type=recovery' }), verifyUser: { id: 'U1', email: 'a@b.co' }, tables: { profiles: [{ id: 'U1', username: 'a', display_name: 'A', role: 'member', is_active: true }] } }, async (w, calls) => {
+    q(w, '#btn-verify-go').click(); await sleep(700);
+    return { type: calls.verify && calls.verify.type, recoverModal: !!q(w, '#recover-form') };
+  });
+
+  await scenario('P3 verify expired', { ...anon({ url: 'https://x.test/?tb_verify=pkce_abcdef0123456789&type=email_change' }), verifyOk: false }, async (w, calls) => {
+    q(w, '#btn-verify-go').click(); await sleep(150);
+    return { msg: q(w, '#verify-msg')?.textContent, btn: q(w, '#btn-verify-go')?.textContent };
+  });
+
+  await scenario('P4 nudge + add email (local account)', { ...base('member'), rpc: { ...base('member').rpc, verify_my_password: (a) => ({ data: a.p_password === 'pw1', error: null }) } }, async (w, calls) => {
+    const r = { nudge: !!q(w, '#tb-email-nudge'), menuBtn: q(w, '#btn-my-email')?.textContent };
+    q(w, '#tb-en-add').click(); await sleep(50);
+    fill(w, '#email-form', { email: 'New@Mail.com', pw: 'bad' }); await submit(w, '#email-form');
+    r.badNoUpdate = !calls.updated;
+    fill(w, '#email-form', { email: 'New@Mail.com', pw: 'pw1' }); await submit(w, '#email-form');
+    r.updated = calls.updated && calls.updated[0];
+    return r;
+  });
+
+  await scenario('P5 real-email account: no nudge', { ...base('member'), user: { id: 'U1', email: 'a@real.com' } }, async (w) => {
+    return { nudge: !!q(w, '#tb-email-nudge'), menuBtn: q(w, '#btn-my-email')?.textContent };
+  });
+
+  await scenario('P6 invite from account metadata', { ...base('member'), user: { id: 'U1', email: 'a@real.com', user_metadata: { invite_token: 'abcdef0123456789abcdef01' } }, rpc: { ...base('member').rpc, accept_trip_invite: { data: { status: 'joined', trip_id: 'T1' }, error: null } } }, async (w, calls) => {
+    return { accepted: calls.rpc.find(c => c[0] === 'accept_trip_invite')?.[1], cleared: calls.updated && calls.updated[0][0] };
+  });
+
+  await scenario('P7 admin settings panel', { ...base('admin'), rpc: { ...base('admin').rpc, get_signup_settings: { data: { signup_enabled: true, admin_contact: 'LINE @x' }, error: null }, admin_set_admin_contact: { data: null, error: null } } }, async (w, calls) => {
+    const r = { label: q(w, '#user-email-label')?.textContent, btn: q(w, '#btn-admin-users')?.textContent };
+    q(w, '#btn-admin-users').click(); await sleep(150);
+    const t = q(w, '#user-admin-body')?.textContent || '';
+    r.noCreate = !q(w, '#admin-create-form') && !/สร้างผู้ใช้หลายคน/.test(t) && !/ภาพรวมสมาชิก/.test(t);
+    r.noTripBtn = !w.document.querySelector('[onclick*="adminManageTrips"]');
+    r.backup = !!q(w, '#btn-backup');
+    r.contactVal = q(w, '#admin-contact-form [name="contact"]')?.value;
+    q(w, '#admin-contact-form [name="contact"]').value = 'LINE @jad'; await submit(w, '#admin-contact-form');
+    r.saved = calls.rpc.find(c => c[0] === 'admin_set_admin_contact')?.[1];
+    r.tripLimitMsg = w.authErrorText({ message: 'trip_limit' });
+    return r;
   });
 
   await scenario('S3 login email + mismatch + forgot', anon(), async (w, calls) => {
@@ -492,12 +542,12 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     return r;
   });
 
-  await scenario('S4 invite banner (logged out)', anon({ url: 'https://x.test/?invite=abcdef0123456789abcdef01', rpc: { get_trip_invite: { data: { status: 'ok', trip_name: 'น่าน', inviter: 'Bumbim', access: 'member' }, error: null } } }), async (w, calls) => {
+  await scenario('S4 invite banner (logged out)', anon({ url: 'https://x.test/?invite=abcdef0123456789abcdef01', rpc: { username_available: { data: true, error: null }, get_trip_invite: { data: { status: 'ok', trip_name: 'น่าน', inviter: 'Bumbim', access: 'member' }, error: null } } }), async (w, calls) => {
     const t = q(w, '.auth-invite')?.textContent || '';
     const r = { banner: /Bumbim/.test(t) && /น่าน/.test(t), defaultMode: q(w, '.auth-tabs .on')?.textContent };
-    fill(w, '#signup-form', { display_name: 'A', email: 'a@b.co', password: 'secret1', password2: 'secret1' });
+    fill(w, '#signup-form', { display_name: 'A', username: 'aaa', email: 'a@b.co', password: 'secret1', password2: 'secret1' });
     await submit(w, '#signup-form');
-    r.redirect = calls.signup && calls.signup.options.emailRedirectTo;
+    r.redirect = calls.signup && calls.signup.options.emailRedirectTo; r.invMeta = calls.signup && calls.signup.options.data.invite_token;
     return r;
   });
 
@@ -522,7 +572,7 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
   });
 
   await scenario('S8 signup disabled', anon({ rpc: { get_signup_settings: { data: { signup_enabled: false }, error: null } } }), async (w) => {
-    return { tabs: w.document.querySelectorAll('.auth-tabs').length, hint: /ติดต่อผู้ดูแลระบบ/.test(q(w, '#login-form').textContent) };
+    return { tabs: w.document.querySelectorAll('.auth-tabs').length, hint: /ปิดรับสมัคร/.test(q(w, '#login-form').textContent) };
   });
 
   await scenario('S9 admin signup toggle', base('admin'), async (w, calls) => {

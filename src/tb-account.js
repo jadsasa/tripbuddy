@@ -131,7 +131,7 @@
   };
 
   const isViewer = () => state.myRole === 'viewer';
-  const canManage = () => isAdmin() || isTripOwner();
+  const canManage = () => isTripOwner();
   const money = (n) => { try { return fmtMoney(n); } catch (_) { return String(Math.round(n * 100) / 100); } };
 
   // ---------- โหลดสิทธิ์ของสมาชิกทุกคนในทริป ----------
@@ -237,7 +237,7 @@
     const list = $('#pick-users');
     const note = (t) => { list.innerHTML = `<div class="muted" style="font-size:.9rem;">${t}</div>`; };
     if (!trip) return note('ยังไม่ได้เลือกทริป');
-    if (!canManage()) return note('เฉพาะหัวหน้าทริปหรือผู้ดูแลระบบ (Admin) เท่านั้นที่เพิ่มสมาชิกได้');
+    if (!canManage()) return note('เฉพาะหัวหน้าทริปเท่านั้นที่เพิ่มสมาชิกได้');
     note('กำลังโหลดรายชื่อผู้ใช้...');
     state.sb.rpc('list_addable_users', { p_trip_id: trip.id }).then(({ data, error }) => {
       if (!$('#pick-users')) return;
@@ -271,7 +271,7 @@
 
   function canTransfer() {
     const meId = state.user?.id;
-    return !state.offline && (isAdmin() || (meId && state.access[meId] === 'owner'));
+    return !state.offline && !!(meId && state.access[meId] === 'owner');
   }
 
   window.renderMembers = function (container) {
@@ -430,7 +430,7 @@
       const li = (arr) => arr.map(t => `<li>${esc(t.name)}</li>`).join('');
       const blocked = pv.last_admin || (pv.owner_shared || []).length;
       openModal('🗑️ ลบบัญชีของฉัน', blocked ? `
-        ${pv.last_admin ? '<div class="del-warn">คุณเป็นผู้ดูแลระบบ (Admin) คนสุดท้าย ลบบัญชีไม่ได้ ต้องตั้ง Admin คนอื่นก่อน</div>' : ''}
+        ${pv.last_admin ? '<div class="del-warn">คุณเป็นผู้ดูแลระบบคนสุดท้าย ลบบัญชีไม่ได้ ต้องตั้งผู้ดูแลระบบคนอื่นก่อน</div>' : ''}
         ${(pv.owner_shared || []).length ? `<div class="del-warn">คุณเป็นหัวหน้าทริปที่ยังมีสมาชิกคนอื่นอยู่ ต้อง <b>โอนหัวหน้าทริป</b> ให้คนอื่นก่อน:
           <ul>${li(pv.owner_shared)}</ul>
           <div class="hint">เปิดทริป → สมาชิกในทริป → 👑 โอนหัวหน้าทริป (ติ๊ก "ออกจากทริปหลังโอน" ได้)</div></div>` : ''}
@@ -524,8 +524,6 @@
     if (!body || body.querySelector('#admin-extra-bar')) return;
     body.insertAdjacentHTML('afterbegin', `
       <div id="admin-extra-bar" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-        <button class="btn btn-primary btn-sm" onclick="window.TripApp.adminBulkCreate()">+ สร้างผู้ใช้หลายคน</button>
-        <button class="btn btn-glass btn-sm" onclick="window.TripApp.adminMembersOverview()">ภาพรวมสมาชิกในทริป</button>
       </div>`);
   };
 
@@ -558,6 +556,7 @@
 
   Object.assign(window.TripApp, {
     adminBulkCreate() {
+      return toast('ยกเลิกการสร้างบัญชีให้คนอื่นแล้ว ให้เพื่อนสมัครเองผ่านลิงก์เชิญ');
       if (!isAdmin()) return toast(authErrorText('not_admin'));
       const body = $('#user-admin-body'); if (!body) return;
       body.innerHTML = `${backBar()}
@@ -615,7 +614,7 @@
           const trips = Array.isArray(u.trips) ? u.trips : [];
           return `<div class="list-row"><div class="row-left"><div>
             <div style="font-weight:700;">${esc(u.display_name || u.username)} <span class="muted" style="font-size:.8rem;">@${esc(u.username)}</span>
-              ${u.role === 'admin' ? '<span class="tag">Admin</span>' : ''}
+              ${u.role === 'admin' ? '<span class="tag">ผู้ดูแลระบบ</span>' : ''}
               ${u.is_active === false ? '<span class="tag tag-archived">ปิดใช้งาน</span>' : ''}
               ${!u.last_sign_in_at ? '<span class="tag">ยังไม่เคยล็อกอิน</span>' : ''}
               ${u.must_change_password ? '<span class="tag">ยังไม่ได้เปลี่ยนรหัสผ่าน</span>' : ''}</div>

@@ -89,7 +89,7 @@
     $('#tb-user-avatar').textContent = (display.trim().replace(/^[เแโใไ]/, '')[0] || '?').toUpperCase();
     $('#tb-user-name').textContent = display;
     $('#tb-menu-head').innerHTML = `
-      <div class="tb-menu-title">${esc(display)}${isAdmin() ? ' <span class="tag">Admin</span>' : ''}</div>
+      <div class="tb-menu-title">${esc(display)}${isAdmin() ? ' <span class="tag">ผู้ดูแลระบบ</span>' : ''}</div>
       <div class="tb-menu-sub">@${esc(uname)}</div>`;
   }
 
@@ -1709,6 +1709,8 @@
   const prevRefreshUserAdmin = window.refreshUserAdmin;
   window.refreshUserAdmin = async function () {
     await prevRefreshUserAdmin();
+    const body = $('#user-admin-body');
+    if (body && !$('#admin-extra-bar')) body.insertAdjacentHTML('afterbegin', '<div id="admin-extra-bar" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"></div>');
     const bar = $('#admin-extra-bar');
     if (bar && !$('#btn-backup')) {
       bar.insertAdjacentHTML('beforeend', '<button class="btn btn-glass btn-sm" id="btn-backup" onclick="window.TripApp.adminBackup()">⬇️ สำรองข้อมูลทั้งหมด</button>');

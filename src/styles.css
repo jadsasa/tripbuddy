@@ -1306,3 +1306,8 @@ html[data-tb-lite] *, html[data-tb-lite] *::before, html[data-tb-lite] *::after 
 .del-list { margin: 8px 0 0 20px; line-height: 1.8; }
 .btn-danger { background: #dc2626; color: #fff; border: none; }
 .btn-danger:disabled { opacity: .45; cursor: not-allowed; }
+
+/* แถบชวนเพิ่มอีเมล (บัญชีเก่าที่ยังไม่มีอีเมล) */
+.tb-email-nudge { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 14px; border-radius: var(--radius-md); background: rgba(var(--accent-rgb), .10); border: 1px solid rgba(var(--accent-rgb), .25); font-size: .9rem; line-height: 1.5; }
+.tb-email-nudge .tb-en-actions { display: flex; gap: 6px; flex-shrink: 0; }
+#admin-contact-form { flex-wrap: wrap; }

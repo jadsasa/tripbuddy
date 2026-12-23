@@ -530,9 +530,9 @@
   function openShareMenu() {
     if (!isLoggedIn()) return renderAuthGate();
     const trip = currentTrip(); if (!trip) return;
-    const manage = isAdmin() || isTripOwner(trip);
+    const manage = isTripOwner(trip);
     if (!manage) {
-      return openModal('แชร์ทริป', '<p>เฉพาะหัวหน้าทริปหรือ Admin ที่เพิ่มสมาชิกหรือสร้างลิงก์ให้คนนอกดูได้ ติดต่อหัวหน้าทริปครับ</p>');
+      return openModal('แชร์ทริป', '<p>เฉพาะหัวหน้าทริปที่เพิ่มสมาชิกหรือสร้างลิงก์ให้คนนอกดูได้ ติดต่อหัวหน้าทริปครับ</p>');
     }
     openModal('แชร์ทริป', `
       <button type="button" class="sh-opt" id="sh-invite"><span class="e">💌</span><span><div class="t">ลิงก์เชิญเพื่อนเข้าทริป</div><div class="d">ส่งทาง LINE ได้ เพื่อนกดแล้วเข้าทริปทันที ยังไม่มีบัญชีก็สมัครต่อได้เลย</div></span></button>
@@ -554,7 +554,7 @@
 
   function openInviteModal() {
     const trip = currentTrip(); if (!trip) return;
-    if (!(isAdmin() || isTripOwner(trip))) return toast('เฉพาะหัวหน้าทริปเท่านั้นที่สร้างลิงก์เชิญได้');
+    if (!isTripOwner(trip)) return toast('เฉพาะหัวหน้าทริปเท่านั้นที่สร้างลิงก์เชิญได้');
     const o = state.inviteOpt = state.inviteOpt || { access: 'member', days: 7 };
     openModal('💌 ลิงก์เชิญเพื่อนเข้าทริป', `
       <div class="field"><label>คนที่กดลิงก์จะได้สิทธิ์</label>
@@ -723,7 +723,7 @@
   const prevErr = window.authErrorText;
   window.authErrorText = function (err) {
     const raw = String(err?.message || err || '');
-    if (/join_trip_by_code|permission denied for function join/i.test(raw) || raw.includes('join_by_code_disabled')) return 'ปิดการเข้าร่วมด้วยรหัสแล้ว ให้หัวหน้าทริปหรือ Admin เพิ่มคุณที่หน้าสมาชิก';
+    if (/join_trip_by_code|permission denied for function join/i.test(raw) || raw.includes('join_by_code_disabled')) return 'ปิดการเข้าร่วมด้วยรหัสแล้ว ขอลิงก์เชิญจากหัวหน้าทริป';
     return prevErr(err);
   };
 })();
