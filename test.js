@@ -761,6 +761,16 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     return r;
   });
 
+  await scenario('CK3 inline suggestions', (() => { const c = v10(); c.tables.trip_checklist = []; return c; })(), async (w, calls) => {
+    const d = w.document; w.TripApp.setTab('itinerary'); await sleep(60);
+    const r = { sugOpen: !!d.querySelector('.ck-sug-body'), chips: d.querySelectorAll('.ck-sug [data-ck-add]').length, noModalBtn: !d.querySelector('[onclick*="ckOpenPresets"]') };
+    d.querySelector('.ck-sug [data-ck-add="ถุงมือ"]').click(); await sleep(40);
+    r.ins = calls.ops.filter(o=>o.table==='trip_checklist'&&o.op==='insert').map(o=>o.payload.title);
+    d.querySelector('.ck-sug-head').click(); await sleep(30);
+    r.collapsed = !d.querySelector('.ck-sug-body');
+    return r;
+  });
+
   await scenario('D2 delete blocked (owner shared)', { ...base('owner'), rpc: { ...base('owner').rpc,
       my_account_deletion_preview: { data: { last_admin: false, owner_shared: [{ id: 'T1', name: 'ทริปน่าน' }], owner_solo: [], member_of: [] }, error: null } } }, async (w) => {
     await w.TripApp.openDeleteAccount(); await sleep(20);
