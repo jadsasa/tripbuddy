@@ -1738,7 +1738,11 @@
         payload.code = genCode();
         payload.status = 'active';
         const { data: created, error } = await state.sb.from('trip_trips').insert(payload).select().single();
-        if (error) return toast('สร้างทริปไม่สำเร็จ: ' + authErrorText(error));
+        if (error) {
+          if (String(error.message || '').includes('trip_limit') && window.tbTripQuotaNotice) { closeModal(); return window.tbTripQuotaNotice('full'); }
+          return toast('สร้างทริปไม่สำเร็จ: ' + authErrorText(error));
+        }
+        setTimeout(() => window.tbTripQuotaCheck && window.tbTripQuotaCheck(true), 900);
 
         // Seed default categories
         const defaultCats = [

@@ -727,6 +727,16 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     r.rpc = calls.rpc.find(c => c[0] === 'delete_my_account')?.[1];
     return r;
   });
+  await scenario('Q1 trip quota 20', (() => { const b = base('member'); const trips = Array.from({length:20}, (_, i) => ({ ...trip, id: 'T'+(i+1), name: 'ทริป'+(i+1), created_by: 'U1' })); return { ...b, tables: { ...b.tables, trip_trips: trips }, rpc: { ...b.rpc, get_signup_settings: { data: { signup_enabled: true, admin_contact: 'LINE: @jad' }, error: null } } }; })(), async (w) => {
+    const d = w.document; await sleep(1000); w.TripApp.closeModal();
+    await w.tbTripQuotaCheck(true); await sleep(20);
+    const r = { lastTitle: d.querySelector('#modal-title').textContent, contact: d.querySelector('.quota-contact')?.textContent };
+    w.TripApp.closeModal();
+    await w.TripApp.openTripModal(); await sleep(30);
+    r.fullTitle = d.querySelector('#modal-title').textContent; r.noForm = !d.querySelector('#trip-form');
+    return r;
+  });
+
   await scenario('D2 delete blocked (owner shared)', { ...base('owner'), rpc: { ...base('owner').rpc,
       my_account_deletion_preview: { data: { last_admin: false, owner_shared: [{ id: 'T1', name: 'ทริปน่าน' }], owner_solo: [], member_of: [] }, error: null } } }, async (w) => {
     await w.TripApp.openDeleteAccount(); await sleep(20);

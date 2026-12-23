@@ -1694,11 +1694,16 @@
         const f = e.target.elements;
         $('#dup-go').disabled = true;
         const { data, error } = await state.sb.rpc('duplicate_trip', { p_src: trip.id, p_name: f.name.value.trim(), p_start: f.start.value || null });
-        if (error) { $('#dup-go').disabled = false; return toast('สร้างไม่สำเร็จ: ' + authErrorText(error)); }
+        if (error) {
+          $('#dup-go').disabled = false;
+          if (String(error.message || '').includes('trip_limit') && window.tbTripQuotaNotice) { closeModal(); return window.tbTripQuotaNotice('full'); }
+          return toast('สร้างไม่สำเร็จ: ' + authErrorText(error));
+        }
         closeModal();
         await loadTrips();
         await switchTrip(data);
         toast('สร้างทริปใหม่จากแม่แบบแล้ว');
+        setTimeout(() => window.tbTripQuotaCheck && window.tbTripQuotaCheck(true), 900);
       };
     }
   });

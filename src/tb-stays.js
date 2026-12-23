@@ -726,4 +726,42 @@
     if (/join_trip_by_code|permission denied for function join/i.test(raw) || raw.includes('join_by_code_disabled')) return 'ปิดการเข้าร่วมด้วยรหัสแล้ว ขอลิงก์เชิญจากหัวหน้าทริป';
     return prevErr(err);
   };
+
+  // ---------- จำกัด 20 ทริปต่อคน: แจ้งตอนสร้างทริปที่ 20 และเมื่อกดสร้างเกิน ----------
+  const TRIP_LIMIT = 20;
+  async function myTripCount() {
+    if (!state.sb || !state.user) return 0;
+    const { count, error } = await state.sb.from('trip_trips').select('id', { count: 'exact', head: true }).eq('created_by', state.user.id);
+    if (error || typeof count !== 'number') return state.trips.filter(t => t.created_by === state.user.id).length;
+    return count;
+  }
+  function contactHtml() {
+    const c = String(state.adminContact || '').trim();
+    return c ? `<div class="quota-contact">📞 ติดต่อผู้ดูแลระบบ: <strong>${esc(c)}</strong></div>` : '<div class="hint">กรุณาติดต่อผู้ดูแลระบบ</div>';
+  }
+  window.tbTripQuotaNotice = function (kind) {
+    const full = kind === 'full';
+    openModal(full ? '⛔ สร้างทริปครบ 20 ทริปแล้ว' : '🎉 สร้างทริปสำเร็จ', `
+      <p style="margin:0 0 10px;">${full
+        ? 'บัญชีของคุณสร้างทริปครบ <strong>20 ทริป</strong> ซึ่งเป็นจำนวนสูงสุดแล้ว'
+        : 'ทริปนี้เป็น<strong>ทริปที่ 20</strong> ซึ่งเป็นจำนวนสูงสุดต่อบัญชี หลังจากนี้จะสร้างทริปใหม่ไม่ได้'}</p>
+      <p style="margin:0 0 12px;">ถ้าต้องการสร้างทริปเพิ่ม กรุณาติดต่อผู้ดูแลระบบ หรือลบทริปเก่าที่ไม่ใช้แล้ว</p>
+      ${contactHtml()}
+      <div style="display:flex;justify-content:flex-end;margin-top:16px;"><button type="button" class="btn btn-primary" onclick="window.TripApp.closeModal()">เข้าใจแล้ว</button></div>`);
+  };
+  window.tbTripQuotaCheck = async function (justCreated) {
+    const n = await myTripCount();
+    if (justCreated && n === TRIP_LIMIT) window.tbTripQuotaNotice('last');
+    return n;
+  };
+  const prevOpenTrip = window.openTripModal;
+  const openTripGuarded = async function (tripId = null) {
+    if (!tripId && state.user && !state.offline) {
+      const n = await myTripCount();
+      if (n >= TRIP_LIMIT) return window.tbTripQuotaNotice('full');
+    }
+    return prevOpenTrip(tripId);
+  };
+  window.openTripModal = openTripGuarded;
+  if (window.TripApp) window.TripApp.openTripModal = openTripGuarded;
 })();
