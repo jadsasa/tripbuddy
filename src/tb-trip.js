@@ -1103,6 +1103,14 @@
     .it-wx { font-size:.8rem; color: var(--text-secondary); background: rgba(var(--surface-rgb),.7); border-radius:999px; padding:3px 10px; }
     .it-route { margin-left:auto; text-decoration:none; }
     .ck-card { margin-top:16px; }
+    .ck-compact { display:flex; align-items:center; gap:12px; width:100%; text-align:left; font-family:inherit; color:inherit; cursor:pointer; border:none; }
+    .ck-c-ic { font-size:1.6rem; flex-shrink:0; }
+    .ck-c-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+    .ck-c-title { font-weight:700; font-size:1rem; }
+    .ck-c-sub { font-size:.82rem; color: var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ck-c-go { font-size:1.6rem; color: var(--text-muted); flex-shrink:0; }
+    .ck-card.ck-compact .ck-bar { display:block; margin:2px 0 0; }
+    .ck-full .ck-sug { margin-top:14px; }
     .ck-count { font-size:.85rem; font-weight:700; color: var(--accent-mint); margin-left:6px; }
     .ck-bar { height:6px; border-radius:99px; background: rgba(var(--accent-rgb),.1); overflow:hidden; margin: -4px 0 12px; }
     .ck-bar span { display:block; height:100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius:99px; transition: width .3s; }
@@ -1124,7 +1132,7 @@
     .ck-undo-btn { flex-shrink:0; border:none; background: rgba(var(--accent-rgb),.06); color: var(--text-muted); border-radius:999px; padding:4px 10px; font-family:inherit; font-size:.74rem; cursor:pointer; white-space:nowrap; }
     .ck-hint { font-size:.8rem; color: var(--text-muted); margin: 0 0 6px; }
     .ck-dup { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:8px 12px; margin-bottom:8px; border-radius:12px; background: rgba(245,158,11,.1); font-size:.85rem; }
-    .ck-undo { position:fixed; left:50%; transform:translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); z-index:1200; display:flex; align-items:center; gap:12px; max-width:92vw; padding:10px 14px; border-radius:14px; background:#1f2937; color:#fff; font-size:.86rem; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+    .ck-undo { position:fixed; left:50%; transform:translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); z-index:3000; display:flex; align-items:center; gap:12px; max-width:92vw; padding:10px 14px; border-radius:14px; background:#1f2937; color:#fff; font-size:.86rem; box-shadow:0 8px 24px rgba(0,0,0,.25); }
     .ck-undo span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .ck-undo button { border:none; background:none; color:#6ee7b7; font-family:inherit; font-weight:700; cursor:pointer; flex-shrink:0; }
     .ck-title { flex:1; min-width:0; font-weight:500; line-height:1.5; }
@@ -1516,7 +1524,7 @@
 
   function ckSuggestHtml(all) {
     const have = new Set(all.map(x => ckKey(x.title)));
-    const open = typeof state.ckSugOpen === 'boolean' ? state.ckSugOpen : all.length < 5;
+    const open = typeof state.ckSugOpen === 'boolean' ? state.ckSugOpen : true;
     const groups = CK_PRESETS.map(([g, items]) => {
       const left = items.filter(t => !have.has(ckKey(t)));
       return left.length ? `<div class="ck-group"><div class="ck-gtitle">${g}</div><div class="ck-chips">${left.map(t =>
@@ -1566,9 +1574,9 @@
     const filters = me && all.length ? `<div class="ck-filter">
         ${[['all', 'ทั้งหมด'], ['mine', 'ของฉัน'], ['none', 'ยังไม่มีคนรับ']].map(([k, t]) => `<button type="button" class="${f === k ? 'on' : ''}" onclick="window.TripApp.ckSetFilter('${k}')">${t}</button>`).join('')}
       </div>` : '';
-    return `<div class="card glass ck-card" id="ck-card">
+    return `
       <div class="section-header" style="flex-wrap:wrap;gap:8px;">
-        <div class="section-title">🎒 ของที่ต้องเตรียม <span class="ck-count">${done}/${all.length}</span></div>
+        <div class="section-title"><span class="ck-count">เตรียมแล้ว ${done}/${all.length}</span></div>
         ${canWrite && all.length ? `<button type="button" class="btn btn-glass btn-sm" onclick="window.TripApp.ckEditToggle()">${editing ? 'เสร็จ' : 'ลบหลายรายการ'}</button>` : ''}
       </div>
       ${all.length ? `<div class="ck-bar"><span style="width:${Math.round(done / all.length * 100)}%"></span></div>` : ''}
@@ -1580,25 +1588,53 @@
       : canWrite ? `<form class="ck-add" id="ck-add" onsubmit="event.preventDefault();window.TripApp.ckAdd();">
           <input class="input" id="ck-title" maxlength="200" placeholder="+ เพิ่มของ เช่น ขาตั้งกล้อง" />
         </form>` : ''}
-      ${!editing && canWrite ? ckSuggestHtml(all) : ''}
       ${filters}
       ${dupHtml}
       ${!editing && canWrite && todo.length ? '<div class="ck-hint">จัดของชิ้นไหนใส่กระเป๋าแล้ว กด <b>✓ เตรียมแล้ว</b> รายการจะย้ายไปอยู่ด้านล่าง</div>' : ''}
-      ${all.length === 0 ? '<div class="ov-empty">ยังไม่มีของในรายการ แตะของจาก "รายการแนะนำ" ด้านบน หรือพิมพ์เพิ่มเอง</div>'
+      ${all.length === 0 ? '<div class="ov-empty">ยังไม่มีของในรายการ แตะของจาก "รายการแนะนำ" ด้านล่าง หรือพิมพ์เพิ่มเอง</div>'
         : list.length === 0 ? '<div class="ov-empty">ไม่มีรายการในหมวดนี้</div>'
         : `<div class="ck-list">${(editing ? list : todo).map(row).join('')}</div>
           ${!editing && got.length ? `<button type="button" class="ck-done-toggle" onclick="window.TripApp.ckToggleDone()">${showDone ? '▾' : '▸'} เตรียมแล้ว ${got.length} รายการ</button>
             ${showDone ? `<div class="ck-list">${got.map(row).join('')}</div>` : ''}` : ''}
           ${!editing && !todo.length && got.length ? '<div class="ck-alldone">✅ เตรียมครบแล้ว</div>' : ''}`}
-    </div>`;
+      ${!editing && canWrite ? ckSuggestHtml(all) : ''}`;
   }
+
+  // การ์ดย่อในหน้าตาราง: กดเข้าไปถึงเห็นรายการและรายการแนะนำ
+  function checklistCardHtml() {
+    const all = state.checklist || [];
+    const done = all.filter(x => x.done).length;
+    const todo = all.filter(x => !x.done);
+    const preview = todo.slice(0, 4).map(x => esc(x.title)).join(' • ');
+    return `<button type="button" class="card glass ck-card ck-compact" id="ck-card" onclick="window.TripApp.openChecklist()">
+      <span class="ck-c-ic">🎒</span>
+      <span class="ck-c-main">
+        <span class="ck-c-title">ของที่ต้องเตรียม ${all.length ? `<span class="ck-count">${done}/${all.length}</span>` : ''}</span>
+        <span class="ck-c-sub">${!all.length ? 'แตะเพื่อเลือกของที่ต้องเตรียมจากรายการแนะนำ'
+          : !todo.length ? '✅ เตรียมครบแล้ว'
+          : `ยังไม่ได้เตรียม: ${preview}${todo.length > 4 ? ` และอีก ${todo.length - 4}` : ''}`}</span>
+        ${all.length ? `<span class="ck-bar"><span style="width:${Math.round(done / all.length * 100)}%"></span></span>` : ''}
+      </span>
+      <span class="ck-c-go">›</span>
+    </button>`;
+  }
+  function refreshCkModal() {
+    const el = document.getElementById('ck-full');
+    if (!el) return;
+    const keepFocus = document.activeElement && document.activeElement.id === 'ck-title';
+    const typed = keepFocus ? document.activeElement.value : '';
+    el.innerHTML = checklistHtml();
+    if (keepFocus) { const i = document.getElementById('ck-title'); if (i) { i.value = typed; i.focus(); } }
+  }
+  const prevRenderAllCk = window.renderAll;
+  window.renderAll = function () { prevRenderAllCk.apply(this, arguments); refreshCkModal(); };
 
   const prevRenderItinerary = window.renderItinerary;
   window.renderItinerary = function (container) {
     prevRenderItinerary(container);
     decorateDays();
     const main = container.querySelector('.it-main');
-    if (main) main.insertAdjacentHTML('afterend', checklistHtml());
+    if (main) main.insertAdjacentHTML('afterend', checklistCardHtml());
     fillWeather(currentTrip());
   };
 
@@ -1644,7 +1680,7 @@
     const row = container.querySelector('.ov-hero-row');
     const list = state.checklist || [];
     if (row && list.length) {
-      row.insertAdjacentHTML('beforeend', `<button type="button" class="ov-phase soon ck-chip" style="border:none;" onclick="window.TripApp.setTab('itinerary');setTimeout(()=>{const e=document.getElementById('ck-card');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth'})},60)">🎒 เตรียมของ ${list.filter(x => x.done).length}/${list.length}</button>`);
+      row.insertAdjacentHTML('beforeend', `<button type="button" class="ov-phase soon ck-chip" style="border:none;" onclick="window.TripApp.openChecklist()">🎒 เตรียมของ ${list.filter(x => x.done).length}/${list.length}</button>`);
     }
     // อากาศวันนี้/วันแรกในการ์ด "วันนี้ / ถัดไป"
     const nn = container.querySelector('.nn-card .section-title');
@@ -1660,7 +1696,11 @@
     ckOpenPresets() { openPresetPicker(); },
     ckSetFilter(k) { state.ckFilter = k; renderAll(); },
     ckToggleDone() { state.ckShowDone = !state.ckShowDone; renderAll(); },
-    ckSugToggle() { const cur = typeof state.ckSugOpen === 'boolean' ? state.ckSugOpen : (state.checklist || []).length < 5; state.ckSugOpen = !cur; renderAll(); },
+    openChecklist() {
+      openModal('🎒 ของที่ต้องเตรียม', `<div id="ck-full" class="ck-full"></div>`, true);
+      refreshCkModal();
+    },
+    ckSugToggle() { const cur = typeof state.ckSugOpen === 'boolean' ? state.ckSugOpen : true; state.ckSugOpen = !cur; renderAll(); },
     async ckQuickAdd(t) {
       t = String(t || '').trim(); if (!t || state.offline) return;
       if ((state.checklist || []).some(x => ckKey(x.title) === ckKey(t))) return;

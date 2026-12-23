@@ -293,7 +293,8 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     const d = w.document, r = {};
     r.route = [...d.querySelectorAll('.it-route')].map(a=>decodeURIComponent(a.href).replace(/.*destination=/,''));
     r.wxSlots = d.querySelectorAll('.it-wx[data-day]').length;
-    r.ckRows = d.querySelectorAll('.ck-row').length; r.ckHead = d.querySelector('#ck-card .section-title').textContent;
+    r.ckCard = d.querySelector('#ck-card .ck-c-title')?.textContent; w.TripApp.openChecklist(); await sleep(20);
+    r.ckRows = d.querySelectorAll('#ck-full .ck-row').length; r.ckHead = d.querySelector('#ck-full .section-title').textContent;
     d.querySelector('#ck-title').value = 'ถุงนอน';
     await w.TripApp.ckAdd(); await sleep(40);
     r.ins = calls.ops.filter(o=>o.table==='trip_checklist'&&o.op==='insert').map(o=>o.payload);
@@ -360,8 +361,8 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
   await scenario('v10 checklist presets', v10(), async (w, calls) => {
     w.TripApp.setTab('itinerary'); await sleep(60);
     const d = w.document, r = {};
-    r.inlinePresets = d.querySelectorAll('#ck-card .ck-p').length;
-    r.doneToggle = d.querySelector('.ck-done-toggle')?.textContent; r.visibleRows = d.querySelectorAll('#ck-card .ck-row').length;
+    r.inlinePresetsOnPage = d.querySelectorAll('#tab-content .ck-p').length; w.TripApp.openChecklist(); await sleep(20);
+    r.doneToggle = d.querySelector('.ck-done-toggle')?.textContent; r.visibleRows = d.querySelectorAll('#ck-full .ck-row').length;
     w.TripApp.ckOpenPresets(); await sleep(20);
     r.groups = d.querySelectorAll('#modal-body .ck-group').length; r.chips = d.querySelectorAll('#modal-body .ck-p').length;
     r.hasTentChip = [...d.querySelectorAll('#modal-body .ck-p')].some(b=>b.dataset.t==='เต็นท์');
@@ -370,7 +371,7 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     d.querySelector('#ckp-who').value = 'M2';
     d.querySelector('#ckp-add').click(); await sleep(60);
     const op = calls.ops.find(o=>o.table==='trip_checklist'&&o.op==='insert'); r.inserted = op && op.payload.length; r.who = op && op.payload[0].assignee;
-    w.TripApp.ckEditToggle(); await sleep(20); w.TripApp.ckSelectDone(); await sleep(20);
+    w.TripApp.openChecklist(); await sleep(20); w.TripApp.ckEditToggle(); await sleep(20); w.TripApp.ckSelectDone(); await sleep(20);
     r.delBtn = d.querySelector('.ck-editbar .btn-danger-soft').textContent;
     await w.TripApp.ckDeleteSelected(); await sleep(40);
     r.del = calls.ops.filter(o=>o.table==='trip_checklist'&&o.op==='delete').length;
@@ -748,9 +749,9 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
   });
 
   await scenario('CK2 done button, undo, dedupe', (() => { const c = v10(); c.tables.trip_checklist = [{id:'C1',trip_id:'T1',title:'ถุงเท้า',done:false,created_by:'U1',created_at:'1'},{id:'C2',trip_id:'T1',title:'ถุงเท้า',done:true,assignee:'M1',created_by:'U1',created_at:'2'},{id:'C3',trip_id:'T1',title:'ยากันยุง',done:false,created_by:'U1',created_at:'3'}]; return c; })(), async (w, calls) => {
-    const d = w.document; w.TripApp.setTab('itinerary'); await sleep(60);
-    const r = { noCheckbox: !d.querySelector('#ck-card .ck-row input[type=checkbox]'), btns: [...d.querySelectorAll('#ck-card .ck-done-btn')].map(b => b.textContent), hint: !!d.querySelector('.ck-hint'), dup: d.querySelector('.ck-dup')?.textContent.replace(/\s+/g,' ').trim() };
-    d.querySelector('#ck-card .ck-done-btn').click(); await sleep(40);
+    const d = w.document; w.TripApp.setTab('itinerary'); await sleep(60); w.TripApp.openChecklist(); await sleep(30);
+    const r = { noCheckbox: !d.querySelector('#ck-full .ck-row input[type=checkbox]'), btns: [...d.querySelectorAll('#ck-full .ck-done-btn')].map(b => b.textContent), hint: !!d.querySelector('.ck-hint'), dup: d.querySelector('.ck-dup')?.textContent.replace(/\s+/g,' ').trim() };
+    d.querySelector('#ck-full .ck-done-btn').click(); await sleep(40);
     r.undoBar = d.querySelector('#ck-undo span')?.textContent;
     d.querySelector('#ck-undo button').click(); await sleep(40);
     r.upd = calls.ops.filter(o=>o.table==='trip_checklist'&&o.op==='update').map(o=>o.payload.done);
@@ -763,7 +764,9 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
 
   await scenario('CK3 inline suggestions', (() => { const c = v10(); c.tables.trip_checklist = []; return c; })(), async (w, calls) => {
     const d = w.document; w.TripApp.setTab('itinerary'); await sleep(60);
-    const r = { sugOpen: !!d.querySelector('.ck-sug-body'), chips: d.querySelectorAll('.ck-sug [data-ck-add]').length, noModalBtn: !d.querySelector('[onclick*="ckOpenPresets"]') };
+    const pre = { compact: !!d.querySelector('#ck-card.ck-compact'), noSugOnPage: !d.querySelector('#tab-content .ck-sug'), sub: d.querySelector('.ck-c-sub')?.textContent };
+    d.querySelector('#ck-card').click(); await sleep(40);
+    const r = { ...pre, modal: d.querySelector('#modal-title').textContent, sugOpen: !!d.querySelector('.ck-sug-body'), chips: d.querySelectorAll('.ck-sug [data-ck-add]').length, noModalBtn: !d.querySelector('[onclick*="ckOpenPresets"]') };
     d.querySelector('.ck-sug [data-ck-add="ถุงมือ"]').click(); await sleep(40);
     r.ins = calls.ops.filter(o=>o.table==='trip_checklist'&&o.op==='insert').map(o=>o.payload.title);
     d.querySelector('.ck-sug-head').click(); await sleep(30);
