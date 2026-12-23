@@ -1273,3 +1273,21 @@ html[data-tb-lite] *, html[data-tb-lite] *::before, html[data-tb-lite] *::after 
 .xfer-item .avatar { width: 38px; height: 38px; flex-shrink: 0; }
 .xfer-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .xfer-leave { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-weight: 600; cursor: pointer; }
+
+/* ===== แอปที่ติดตั้ง (PWA): ขอบจอ iPhone + ป้ายชวนติดตั้ง ===== */
+@media (max-width: 1024px) {
+  .mobile-nav { bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; }
+  .app-shell { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important; }
+  .tb-fab { bottom: calc(var(--mobile-nav-height, 74px) + 22px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+@media (display-mode: standalone) {
+  body { padding-top: env(safe-area-inset-top, 0px); -webkit-user-select: none; user-select: none; overscroll-behavior-y: none; }
+  input, textarea, [contenteditable], .it-title, .ss-s, .exp-note { -webkit-user-select: text; user-select: text; }
+}
+.ins-banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0 0 16px; }
+.ins-ic { font-size: 1.6rem; flex-shrink: 0; }
+.ins-txt { flex: 1; min-width: 0; line-height: 1.5; }
+.ins-txt b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ins-x { border: none; background: transparent; color: var(--text-muted); font-size: 1rem; cursor: pointer; padding: 6px; }
+.ins-steps { margin: 8px 0 0 20px; line-height: 1.9; }
+.ins-key { display: inline-block; padding: 0 6px; border-radius: 6px; background: rgba(var(--accent-rgb), .1); font-weight: 700; }

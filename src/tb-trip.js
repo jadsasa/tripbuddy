@@ -1591,6 +1591,11 @@
       menu.insertAdjacentHTML('afterbegin',
         `<button type="button" class="tb-menu-item" onclick="window.TripApp.openDuplicateTrip()">📋 ใช้ทริปนี้เป็นแม่แบบ</button>`);
     }
+    if (window.TBInstall) {
+      const bh = window.TBInstall.bannerHtml();
+      const hero = container.querySelector('.ov-hero, .card');
+      if (bh && hero) hero.insertAdjacentHTML('afterend', bh);
+    }
     const row = container.querySelector('.ov-hero-row');
     const list = state.checklist || [];
     if (row && list.length) {

@@ -849,6 +849,17 @@
     renderUserBar();
 
     await acceptPendingInvite();
+    // ทางลัดจากไอคอนแอป (manifest shortcuts): ?tab=... / ?action=expense
+    try {
+      const qp = new URLSearchParams(location.search);
+      const tab = qp.get('tab'), action = qp.get('action');
+      if (tab || action || qp.get('source')) {
+        ['tab', 'action', 'source'].forEach(k => qp.delete(k));
+        history.replaceState({}, '', location.pathname + (qp.toString() ? '?' + qp : '') + location.hash);
+      }
+      if (tab && ['overview', 'itinerary', 'stays', 'expenses', 'split', 'members', 'history'].includes(tab)) state.activeTab = tab;
+      if (action === 'expense') state._pendingAction = 'expense';
+    } catch (_) { /* ignore */ }
     await loadTrips();
     if (!state.currentTripId || !state.trips.some(t => t.id === state.currentTripId)) {
       const active = state.trips.find(t => t.status === 'active') || state.trips[0];
@@ -861,6 +872,10 @@
       renderAll();
     }
     state.loadedUserId = state.user.id;
+    if (state._pendingAction === 'expense') {
+      state._pendingAction = null;
+      if (state.currentTripId && state.myRole !== 'viewer') setTimeout(() => openExpenseModal(), 200);
+    }
   }
 
   // ---------- Admin: จัดการ Local User ----------
@@ -1252,10 +1267,12 @@
       <div class="more-sheet">
         ${items.map(([tab, ic, label]) => `<button type="button" class="more-item ${state.activeTab === tab ? 'on' : ''}" data-go="${tab}">${window.iconHtml(ic)}<span>${label}</span></button>`).join('')}
         <button type="button" class="more-item" data-go="theme"><span style="font-size:1.4rem;">🎨</span><span>ธีมและหน้าตา</span></button>
+        ${window.TBInstall && window.TBInstall.canOffer() ? '<button type="button" class="more-item" data-go="install"><span style="font-size:1.4rem;">📲</span><span>ติดตั้งแอป</span></button>' : ''}
       </div>`);
     $$('#modal-body [data-go]').forEach(b => b.onclick = () => {
       closeModal();
       if (b.dataset.go === 'theme') { if (window.TBThemePanel) window.TBThemePanel.open(); return; }
+      if (b.dataset.go === 'install') { setTimeout(() => window.TBInstall && window.TBInstall.install(), 30); return; }
       window.TripApp.setTab(b.dataset.go);
     });
   }

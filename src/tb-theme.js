@@ -169,6 +169,78 @@
     }
   }
 
+  // ---------- ติดตั้งเป็นแอป (มือถือ/คอมพิวเตอร์) ----------
+  const ua = navigator.userAgent || '';
+  const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /android/i.test(ua);
+  const isMobile = isIOS || isAndroid;
+  const isFirefox = /firefox|fxios/i.test(ua);
+  const isSafariMac = !isIOS && /safari/i.test(ua) && !/chrome|chromium|edg/i.test(ua);
+  const isEdge = /edg/i.test(ua);
+
+  function installGuide() {
+    if (isIOS) return `<ol class="ins-steps">
+        <li>เปิดหน้านี้ใน <b>Safari</b> (หรือ Chrome บน iOS 16.4 ขึ้นไป)</li>
+        <li>แตะปุ่ม <b>แชร์</b> <span class="ins-key">⬆️</span> ที่แถบล่าง/บน</li>
+        <li>เลื่อนลงแล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b></li>
+        <li>แตะ <b>"เพิ่ม"</b> — ไอคอน TripBuddy จะอยู่บนหน้าจอโฮม</li></ol>`;
+    if (isAndroid) return `<ol class="ins-steps">
+        <li>เปิดหน้านี้ใน <b>Chrome</b></li>
+        <li>แตะเมนู <span class="ins-key">⋮</span> มุมขวาบน</li>
+        <li>เลือก <b>"ติดตั้งแอป"</b> หรือ <b>"เพิ่มลงในหน้าจอหลัก"</b></li></ol>`;
+    if (isFirefox) return `<p>Firefox บนคอมพิวเตอร์ยังติดตั้งเว็บแอปไม่ได้ เปิดหน้านี้ใน <b>Chrome</b> หรือ <b>Microsoft Edge</b> แล้วกด "ติดตั้งแอป" อีกครั้ง</p>`;
+    if (isSafariMac) return `<ol class="ins-steps">
+        <li>ใน Safari (macOS Sonoma ขึ้นไป) เลือกเมนู <b>ไฟล์ → เพิ่มลงใน Dock</b></li>
+        <li>หรือกดปุ่มแชร์ <span class="ins-key">⬆️</span> แล้วเลือก <b>"เพิ่มลงใน Dock"</b></li></ol>`;
+    return `<ol class="ins-steps">
+        <li>กดไอคอน <b>ติดตั้ง</b> <span class="ins-key">⊕</span> ที่ด้านขวาของช่องที่อยู่เว็บ</li>
+        <li>หรือเปิดเมนู <span class="ins-key">⋮</span> → ${isEdge ? '<b>แอป → ติดตั้งไซต์นี้เป็นแอป</b>' : '<b>ส่งแคสต์ บันทึก และแชร์ → ติดตั้งหน้าเว็บเป็นแอป</b> (หรือ "ติดตั้ง TripBuddy")'}</li>
+        <li>แอปจะเปิดเป็นหน้าต่างของตัวเอง และมีไอคอนใน Start menu / Dock</li></ol>`;
+  }
+
+  async function installApp() {
+    if (isStandalone()) { alertModal('ติดตั้งแล้ว', '<p>ตอนนี้คุณกำลังใช้ TripBuddy แบบแอปอยู่แล้ว 🎉</p>'); return; }
+    const evt = window.__tbInstallEvt;
+    if (evt) {
+      try {
+        evt.prompt();
+        const res = await evt.userChoice;
+        window.__tbInstallEvt = null;
+        document.documentElement.removeAttribute('data-can-install');
+        if (res && res.outcome === 'accepted') toastMsg('กำลังติดตั้ง TripBuddy…');
+        return;
+      } catch (_) { /* ตกไปแสดงวิธีติดตั้งเอง */ }
+    }
+    alertModal('📲 ติดตั้ง TripBuddy เป็นแอป', `
+      <p style="margin-bottom:10px;">ติดตั้งแล้วเปิดจากไอคอนได้เลย เต็มจอเหมือนแอป ไม่ต้องพิมพ์ที่อยู่เว็บ ${isMobile ? 'และใช้ดูข้อมูลตอนไม่มีเน็ตได้' : 'และเปิดเป็นหน้าต่างแยก'}</p>
+      ${installGuide()}`);
+  }
+
+  function alertModal(title, html) {
+    if (window.TripApp && window.TripApp.openModal) { window.TripApp.openModal(title, html); return; }
+    if (typeof openModal === 'function') openModal(title, html);
+  }
+  function toastMsg(t) { if (typeof toast === 'function') toast(t); }
+
+  function canOfferInstall() { return !isStandalone(); }
+
+  function installBannerHtml() {
+    let dismissed = false;
+    try { dismissed = !!localStorage.getItem('tripbuddy_install_dismissed') || !!localStorage.getItem('tripbuddy_installed'); } catch (_) { /* ignore */ }
+    if (dismissed || isStandalone() || !(isMobile || window.__tbInstallEvt)) return '';
+    return `<div class="ins-banner card glass">
+      <span class="ins-ic">📲</span>
+      <div class="ins-txt"><b>ติดตั้ง TripBuddy ${isMobile ? 'ลงมือถือ' : 'ลงคอมพิวเตอร์'}</b><div class="hint">เปิดจากไอคอนได้ทันที เต็มจอเหมือนแอป</div></div>
+      <button type="button" class="btn btn-primary btn-sm" onclick="window.TBInstall.install()">ติดตั้ง</button>
+      <button type="button" class="ins-x" title="ไม่ต้องแสดงอีก" onclick="window.TBInstall.dismiss()">✕</button>
+    </div>`;
+  }
+  window.TBInstall = {
+    install: installApp, canOffer: canOfferInstall, bannerHtml: installBannerHtml, isStandalone,
+    dismiss() { try { localStorage.setItem('tripbuddy_install_dismissed', '1'); } catch (_) { /* ignore */ } document.querySelectorAll('.ins-banner').forEach(el => el.remove()); }
+  };
+
   function addMenuButton() {
     const pill = document.getElementById('user-pill');
     if (!pill || document.getElementById('btn-theme')) return;
@@ -178,6 +250,13 @@
     b.onclick = () => setTimeout(open, 30);
     const logout = document.getElementById('btn-logout');
     pill.insertBefore(b, logout || null);
+    if (canOfferInstall() && !document.getElementById('btn-install')) {
+      const ib = document.createElement('button');
+      ib.type = 'button'; ib.id = 'btn-install'; ib.className = 'btn btn-glass btn-sm';
+      ib.textContent = '📲 ติดตั้งแอป';
+      ib.onclick = () => setTimeout(installApp, 30);
+      pill.insertBefore(ib, logout || null);
+    }
   }
 
   function init() {

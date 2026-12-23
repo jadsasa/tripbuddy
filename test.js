@@ -611,4 +611,31 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     const stayCards = d.querySelectorAll('.it-card .it-kind').length && [...d.querySelectorAll('.it-title')].filter(t => /เช็ก/.test(t.textContent)).length;
     return { days, stayCards, injected: w.eval('state.itinerary.filter(i=>i._stay).length') };
   });
+
+  await scenario('Z1 install app + shortcuts', { ...base('member'), url: 'https://x.test/?tab=itinerary&source=app' }, async (w, calls) => {
+    const d = w.document, r = {};
+    await sleep(60);
+    r.tabFromShortcut = w.eval('state.activeTab'); r.urlCleaned = w.location.search;
+    r.menuInstall = d.querySelector('#user-pill #btn-install')?.textContent;
+    w.TripApp.setTab('overview'); await sleep(30);
+    r.bannerNoEvt = !!d.querySelector('.ins-banner');
+    let prompted = 0;
+    w.__tbInstallEvt = { prompt() { prompted++; }, userChoice: Promise.resolve({ outcome: 'accepted' }) };
+    w.TripApp.setTab('overview'); await sleep(30);
+    r.bannerWithEvt = !!d.querySelector('.ins-banner');
+    d.querySelector('.ins-banner .btn-primary').click(); await sleep(30);
+    r.prompted = prompted; r.evtCleared = w.__tbInstallEvt === null;
+    w.TBInstall.install(); await sleep(20);
+    r.guideTitle = d.querySelector('#modal-title')?.textContent; r.guideSteps = d.querySelectorAll('.ins-steps li').length;
+    w.TBInstall.dismiss(); w.__tbInstallEvt = { prompt() {}, userChoice: Promise.resolve({}) }; w.TripApp.setTab('overview'); await sleep(20);
+    r.afterDismiss = !!d.querySelector('.ins-banner');
+    d.querySelector('#mobile-nav [data-more]').click(); await sleep(20);
+    r.moreInstall = !!d.querySelector('#modal-body [data-go="install"]');
+    return r;
+  });
+
+  await scenario('Z2 shortcut add expense', { ...base('member'), url: 'https://x.test/?action=expense' }, async (w) => {
+    await sleep(400);
+    return { modal: w.document.querySelector('#modal-title')?.textContent, url: w.location.search };
+  });
 })();

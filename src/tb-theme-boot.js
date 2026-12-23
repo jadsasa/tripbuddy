@@ -263,6 +263,10 @@
     if (rm.addEventListener) rm.addEventListener('change', onRm); else if (rm.addListener) rm.addListener(onRm);
   }
 
+  // เก็บคำขอติดตั้งแอป (Chrome/Edge) ไว้ให้ปุ่ม "ติดตั้งแอป" ใช้ภายหลัง
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__tbInstallEvt = e; document.documentElement.setAttribute('data-can-install', ''); });
+  window.addEventListener('appinstalled', function () { window.__tbInstallEvt = null; document.documentElement.removeAttribute('data-can-install'); try { localStorage.setItem('tripbuddy_installed', '1'); } catch (e) { /* ignore */ } });
+
   window.TBTheme = {
     KEY: KEY, FONTS: FONTS, PRESETS: PRESETS, CARDS: CARDS, DEFAULTS: DEFAULTS,
     FONT_SIZES: FONT_SIZES, ICON_SIZES: ICON_SIZES, RADII: RADII,
