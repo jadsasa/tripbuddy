@@ -1389,7 +1389,7 @@
       <div class="more-sheet">
         ${items.map(([tab, ic, label]) => (tab === 'split' && splitOff)
           ? `<button type="button" class="more-item more-off" data-go="split-off">${window.iconHtml(ic)}<span>${label}<small>${owner ? 'ปิดอยู่ • แตะเพื่อเปิด' : 'ปิดอยู่ • หัวหน้าทริปเปิดได้'}</small></span></button>`
-          : `<button type="button" class="more-item ${state.activeTab === tab ? 'on' : ''}" data-go="${tab}">${window.iconHtml(ic)}<span>${label}${state.activeTab === tab ? '<small>หน้าที่เปิดอยู่</small>' : ''}</span></button>`).join('')}
+          : `<button type="button" class="more-item ${state.activeTab === tab ? 'on' : ''}" data-go="${tab}">${window.iconHtml(ic)}<span>${label}${state.activeTab === tab ? '<small>📍 กำลังดูหน้านี้อยู่</small>' : ''}</span></button>`).join('')}
         <button type="button" class="more-item" data-go="shareapp"><span style="font-size:1.4rem;">💌</span><span>ชวนเพื่อนใช้ TripBuddy</span></button>
         <button type="button" class="more-item" data-go="theme"><span style="font-size:1.4rem;">🎨</span><span>ธีมและหน้าตา</span></button>
         ${window.TBInstall && window.TBInstall.canOffer() ? '<button type="button" class="more-item" data-go="install"><span style="font-size:1.4rem;">📲</span><span>ติดตั้งแอป</span></button>' : ''}
