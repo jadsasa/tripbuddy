@@ -1119,6 +1119,14 @@
     .ck-row.locked { opacity:.45; }
     label.ck-row { cursor:pointer; }
     .ck-row input[type=checkbox] { width:19px; height:19px; accent-color:#10b981; flex-shrink:0; }
+    .ck-done-btn { flex-shrink:0; border:1.5px solid #10b981; background:transparent; color:#059669; border-radius:999px; padding:4px 10px; font-family:inherit; font-size:.76rem; font-weight:700; cursor:pointer; white-space:nowrap; }
+    .ck-done-btn:hover { background: rgba(16,185,129,.1); }
+    .ck-undo-btn { flex-shrink:0; border:none; background: rgba(var(--accent-rgb),.06); color: var(--text-muted); border-radius:999px; padding:4px 10px; font-family:inherit; font-size:.74rem; cursor:pointer; white-space:nowrap; }
+    .ck-hint { font-size:.8rem; color: var(--text-muted); margin: 0 0 6px; }
+    .ck-dup { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:8px 12px; margin-bottom:8px; border-radius:12px; background: rgba(245,158,11,.1); font-size:.85rem; }
+    .ck-undo { position:fixed; left:50%; transform:translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); z-index:1200; display:flex; align-items:center; gap:12px; max-width:92vw; padding:10px 14px; border-radius:14px; background:#1f2937; color:#fff; font-size:.86rem; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+    .ck-undo span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ck-undo button { border:none; background:none; color:#6ee7b7; font-family:inherit; font-weight:700; cursor:pointer; flex-shrink:0; }
     .ck-title { flex:1; min-width:0; font-weight:500; line-height:1.5; }
     .ck-who { border:none; background: rgba(var(--accent-rgb),.08); color: var(--accent-text); border-radius:999px; padding:3px 8px; font-family:inherit; font-size:.76rem; font-weight:600; max-width:110px; cursor:pointer; appearance:none; -webkit-appearance:none; text-overflow:ellipsis; }
     .ck-who.none { background: transparent; color: var(--text-muted); font-weight:400; }
@@ -1501,6 +1509,8 @@
     };
   }
 
+  function ckKey(t) { return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+
   function checklistHtml() {
     const all = state.checklist || [];
     const done = all.filter(x => x.done).length;
@@ -1522,13 +1532,18 @@
           <span class="ck-title">${esc(x.title)}</span><span class="ck-who-txt">${esc(nameOf(x.assignee))}</span></label>`;
       }
       return `<div class="ck-row ${x.done ? 'done' : ''}">
-        <input type="checkbox" ${x.done ? 'checked' : ''} ${canWrite ? '' : 'disabled'} onchange="window.TripApp.ckToggle('${x.id}', this.checked)" />
-        <span class="ck-title">${esc(x.title)}</span>
+        <span class="ck-title">${x.done ? '✅ ' : ''}${esc(x.title)}</span>
         ${canWrite ? `<select class="ck-who ${x.assignee ? '' : 'none'}" title="ใครรับผิดชอบ" onchange="window.TripApp.ckAssign('${x.id}', this.value)">${ckMemberOpts(x.assignee)}</select>`
           : (x.assignee ? `<span class="ck-who-txt">${esc(nameOf(x.assignee))}</span>` : '')}
+        ${canWrite ? (x.done
+          ? `<button type="button" class="ck-undo-btn" title="ย้ายกลับไปยังไม่ได้เตรียม" onclick="window.TripApp.ckToggle('${x.id}', false)">↩ ยังไม่ได้เตรียม</button>`
+          : `<button type="button" class="ck-done-btn" title="กดเมื่อจัดของชิ้นนี้แล้ว" onclick="window.TripApp.ckToggle('${x.id}', true)">✓ เตรียมแล้ว</button>`) : ''}
       </div>`;
     };
     const showDone = state.ckShowDone;
+    const dupN = all.length - new Set(all.map(x => ckKey(x.title))).size;
+    const dupHtml = canWrite && !editing && dupN > 0 ? `<div class="ck-dup">⚠️ มีรายการซ้ำ ${dupN} รายการ
+      <button type="button" class="btn btn-glass btn-sm" onclick="window.TripApp.ckMergeDup()">รวมรายการซ้ำ</button></div>` : '';
     const filters = me && all.length ? `<div class="ck-filter">
         ${[['all', 'ทั้งหมด'], ['mine', 'ของฉัน'], ['none', 'ยังไม่มีคนรับ']].map(([k, t]) => `<button type="button" class="${f === k ? 'on' : ''}" onclick="window.TripApp.ckSetFilter('${k}')">${t}</button>`).join('')}
       </div>` : '';
@@ -1548,6 +1563,8 @@
           <button type="button" class="btn btn-glass btn-sm" onclick="window.TripApp.ckOpenPresets()">📋 รายการแนะนำ</button>
         </form>` : ''}
       ${filters}
+      ${dupHtml}
+      ${!editing && canWrite && todo.length ? '<div class="ck-hint">จัดของชิ้นไหนใส่กระเป๋าแล้ว กด <b>✓ เตรียมแล้ว</b> รายการจะย้ายไปอยู่ด้านล่าง</div>' : ''}
       ${all.length === 0 ? '<div class="ov-empty">ยังไม่มีรายการ กด "รายการแนะนำ" เพื่อเลือกของที่มักลืม หรือพิมพ์เพิ่มเอง</div>'
         : list.length === 0 ? '<div class="ov-empty">ไม่มีรายการในหมวดนี้</div>'
         : `<div class="ck-list">${(editing ? list : todo).map(row).join('')}</div>
@@ -1565,6 +1582,19 @@
     if (main) main.insertAdjacentHTML('afterend', checklistHtml());
     fillWeather(currentTrip());
   };
+
+  function ckUndoBar(text, undo) {
+    let bar = document.getElementById('ck-undo');
+    if (bar) bar.remove();
+    bar = document.createElement('div');
+    bar.id = 'ck-undo'; bar.className = 'ck-undo';
+    bar.innerHTML = `<span></span><button type="button">ยกเลิก</button>`;
+    bar.firstChild.textContent = text;
+    bar.querySelector('button').onclick = () => { bar.remove(); undo(); };
+    document.body.appendChild(bar);
+    clearTimeout(ckUndoBar._t);
+    ckUndoBar._t = setTimeout(() => bar.remove(), 5000);
+  }
 
   async function ckWrite(promise, okMsg) {
     const { error } = await promise;
@@ -1625,16 +1655,37 @@
     async ckAdd() {
       const t = ($('#ck-title')?.value || '').trim();
       if (!t) return toast('พิมพ์ชื่อของที่ต้องเตรียมก่อน');
+      if ((state.checklist || []).some(x => ckKey(x.title) === ckKey(t))) return toast(`มี "${t}" ในรายการแล้ว`);
+      if (state._ckAdding) return;
+      state._ckAdding = true; setTimeout(() => { state._ckAdding = false; }, 1500);
       const me = (state.members || []).find(m => m.user_id && state.user && m.user_id === state.user.id);
       const who = state.ckFilter === 'mine' && me ? me.id : null;
       if (await ckWrite(state.sb.from('trip_checklist').insert({ trip_id: state.currentTripId, title: t, assignee: who }))) await reloadChecklist();
     },
-    async ckToggle(id, done) {
+    async ckToggle(id, done, silent) {
       const x = (state.checklist || []).find(i => i.id === id);
       if (x) x.done = done;
       if (!(await ckWrite(state.sb.from('trip_checklist').update({ done }).eq('id', id)))) return reloadChecklist();
       saveSnapshot();
       renderAll();
+      if (!silent && x) ckUndoBar(done ? `✅ "${x.title}" ย้ายไปที่ "เตรียมแล้ว"` : `↩ "${x.title}" กลับไปที่ยังไม่ได้เตรียม`, () => window.TripApp.ckToggle(id, !done, true));
+    },
+    async ckMergeDup() {
+      const groups = {};
+      (state.checklist || []).forEach(x => { (groups[ckKey(x.title)] = groups[ckKey(x.title)] || []).push(x); });
+      const del = [], upd = [];
+      Object.values(groups).filter(g => g.length > 1).forEach(g => {
+        // เก็บรายการที่เตรียมแล้ว/มีคนรับไว้ก่อน
+        g.sort((a, b) => (b.done - a.done) || ((b.assignee ? 1 : 0) - (a.assignee ? 1 : 0)) || String(a.created_at).localeCompare(String(b.created_at)));
+        const keep = g[0];
+        const who = keep.assignee || (g.find(x => x.assignee) || {}).assignee || null;
+        if (who && !keep.assignee) upd.push([keep.id, who]);
+        g.slice(1).filter(x => canEditRow(x)).forEach(x => del.push(x.id));
+      });
+      if (!del.length) return toast('ลบรายการซ้ำไม่ได้ (เป็นของคนอื่น)');
+      if (!confirm(`รวมรายการซ้ำ: ลบรายการที่ซ้ำ ${del.length} รายการ (เก็บไว้ชื่อละ 1 รายการ)?`)) return;
+      for (const [id, who] of upd) await state.sb.from('trip_checklist').update({ assignee: who }).eq('id', id);
+      if (await ckWrite(state.sb.from('trip_checklist').delete().in('id', del), `รวมรายการซ้ำแล้ว (ลบ ${del.length} รายการ)`)) await reloadChecklist();
     },
     async ckAssign(id, who) {
       if (await ckWrite(state.sb.from('trip_checklist').update({ assignee: who || null }).eq('id', id))) await reloadChecklist();

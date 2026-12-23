@@ -747,6 +747,20 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     return r;
   });
 
+  await scenario('CK2 done button, undo, dedupe', (() => { const c = v10(); c.tables.trip_checklist = [{id:'C1',trip_id:'T1',title:'ถุงเท้า',done:false,created_by:'U1',created_at:'1'},{id:'C2',trip_id:'T1',title:'ถุงเท้า',done:true,assignee:'M1',created_by:'U1',created_at:'2'},{id:'C3',trip_id:'T1',title:'ยากันยุง',done:false,created_by:'U1',created_at:'3'}]; return c; })(), async (w, calls) => {
+    const d = w.document; w.TripApp.setTab('itinerary'); await sleep(60);
+    const r = { noCheckbox: !d.querySelector('#ck-card .ck-row input[type=checkbox]'), btns: [...d.querySelectorAll('#ck-card .ck-done-btn')].map(b => b.textContent), hint: !!d.querySelector('.ck-hint'), dup: d.querySelector('.ck-dup')?.textContent.replace(/\s+/g,' ').trim() };
+    d.querySelector('#ck-card .ck-done-btn').click(); await sleep(40);
+    r.undoBar = d.querySelector('#ck-undo span')?.textContent;
+    d.querySelector('#ck-undo button').click(); await sleep(40);
+    r.upd = calls.ops.filter(o=>o.table==='trip_checklist'&&o.op==='update').map(o=>o.payload.done);
+    d.querySelector('#ck-title').value = ' ยากันยุง '; await w.TripApp.ckAdd(); await sleep(30);
+    r.dupBlocked = !calls.ops.some(o=>o.table==='trip_checklist'&&o.op==='insert');
+    await w.TripApp.ckMergeDup(); await sleep(40);
+    const del = calls.ops.find(o=>o.table==='trip_checklist'&&o.op==='delete'); r.merged = !!del;
+    return r;
+  });
+
   await scenario('D2 delete blocked (owner shared)', { ...base('owner'), rpc: { ...base('owner').rpc,
       my_account_deletion_preview: { data: { last_admin: false, owner_shared: [{ id: 'T1', name: 'ทริปน่าน' }], owner_solo: [], member_of: [] }, error: null } } }, async (w) => {
     await w.TripApp.openDeleteAccount(); await sleep(20);
