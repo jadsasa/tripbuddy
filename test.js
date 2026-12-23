@@ -774,6 +774,24 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     return r;
   });
 
+  await scenario('SP1 more sheet split off (owner)', (() => { const b = base('member'); return { ...b, tables: { ...b.tables, trip_trips: [{ ...trip, created_by: 'U1', split_enabled: false }], trip_memberships: [{ trip_id: 'T1', user_id: 'U1', role: 'owner' }] } }; })(), async (w, calls) => {
+    const d = w.document; await sleep(1000); w.TripApp.closeModal();
+    d.querySelector('#mobile-nav [data-more]').click(); await sleep(30);
+    const r = { item: d.querySelector('#modal-body [data-go="split-off"]')?.textContent.trim() };
+    w.eval("state.trips[0].split_enabled = false");
+    d.querySelector('#modal-body [data-go="split-off"]').click(); await sleep(200);
+    r.upd = calls.ops.filter(o => o.table === 'trip_trips' && o.op === 'update').map(o => o.payload);
+    return r;
+  });
+  await scenario('SP2 more sheet split off (member)', (() => { const b = base('member'); return { ...b, tables: { ...b.tables, trip_trips: [{ ...trip, split_enabled: false }] } }; })(), async (w, calls) => {
+    const d = w.document; await sleep(1000); w.TripApp.closeModal();
+    d.querySelector('#mobile-nav [data-more]').click(); await sleep(30);
+    const r = { item: d.querySelector('#modal-body [data-go="split-off"]')?.textContent.trim() };
+    d.querySelector('#modal-body [data-go="split-off"]').click(); await sleep(60);
+    r.noUpdate = !calls.ops.some(o => o.table === 'trip_trips' && o.op === 'update'); r.tab = w.eval('state.activeTab');
+    return r;
+  });
+
   await scenario('D2 delete blocked (owner shared)', { ...base('owner'), rpc: { ...base('owner').rpc,
       my_account_deletion_preview: { data: { last_admin: false, owner_shared: [{ id: 'T1', name: 'ทริปน่าน' }], owner_solo: [], member_of: [] }, error: null } } }, async (w) => {
     await w.TripApp.openDeleteAccount(); await sleep(20);

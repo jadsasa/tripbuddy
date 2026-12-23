@@ -1382,9 +1382,14 @@
     const items = [
       ['split', 'split', 'คำนวณหารเงิน'], ['members', 'users', 'สมาชิกในทริป'], ['history', 'history', 'ประวัติการทำรายการ']
     ];
+    const trip = currentTrip();
+    const splitOff = !!trip && trip.split_enabled === false;
+    const owner = splitOff && isTripOwner(trip);
     openModal('เมนูเพิ่มเติม', `
       <div class="more-sheet">
-        ${items.map(([tab, ic, label]) => `<button type="button" class="more-item ${state.activeTab === tab ? 'on' : ''}" data-go="${tab}">${window.iconHtml(ic)}<span>${label}</span></button>`).join('')}
+        ${items.map(([tab, ic, label]) => (tab === 'split' && splitOff)
+          ? `<button type="button" class="more-item more-off" data-go="split-off">${window.iconHtml(ic)}<span>${label}<small>${owner ? 'ปิดอยู่ • แตะเพื่อเปิด' : 'ปิดอยู่ • หัวหน้าทริปเปิดได้'}</small></span></button>`
+          : `<button type="button" class="more-item ${state.activeTab === tab ? 'on' : ''}" data-go="${tab}">${window.iconHtml(ic)}<span>${label}</span></button>`).join('')}
         <button type="button" class="more-item" data-go="shareapp"><span style="font-size:1.4rem;">💌</span><span>ชวนเพื่อนใช้ TripBuddy</span></button>
         <button type="button" class="more-item" data-go="theme"><span style="font-size:1.4rem;">🎨</span><span>ธีมและหน้าตา</span></button>
         ${window.TBInstall && window.TBInstall.canOffer() ? '<button type="button" class="more-item" data-go="install"><span style="font-size:1.4rem;">📲</span><span>ติดตั้งแอป</span></button>' : ''}
@@ -1394,6 +1399,14 @@
       if (b.dataset.go === 'theme') { if (window.TBThemePanel) window.TBThemePanel.open(); return; }
       if (b.dataset.go === 'shareapp') { setTimeout(() => window.TBShareApp && window.TBShareApp.open(), 30); return; }
       if (b.dataset.go === 'install') { setTimeout(() => window.TBInstall && window.TBInstall.install(), 30); return; }
+      if (b.dataset.go === 'split-off') {
+        if (!isTripOwner(currentTrip())) return toast('ทริปนี้ปิดระบบหารเงินไว้ ให้หัวหน้าทริปเปิดได้ที่ ⋯ ในหน้าภาพรวม');
+        setTimeout(async () => {
+          await window.TripApp.toggleSplitMode();
+          if (currentTrip() && currentTrip().split_enabled !== false) window.TripApp.setTab('split');
+        }, 30);
+        return;
+      }
       window.TripApp.setTab(b.dataset.go);
     });
   }

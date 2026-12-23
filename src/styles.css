@@ -1325,3 +1325,5 @@ html[data-tb-lite] *, html[data-tb-lite] *::before, html[data-tb-lite] *::after 
 @media (max-width: 640px) { #btn-install-top .ins-top-txt { display: none; } }
 .quota-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
 .quota-actions a.btn { text-decoration: none; }
+.more-item.more-off { opacity: .75; }
+.more-item small { display: block; font-size: .72rem; font-weight: 400; color: var(--text-muted); margin-top: 2px; }
