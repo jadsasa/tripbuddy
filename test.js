@@ -738,17 +738,18 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
   await scenario('Q2 40 full -> request email', qcfg({ quota: 40, count: 40, pending: false, self_max: 40 }), async (w, calls) => {
     const d = w.document; await sleep(1000); w.TripApp.closeModal();
     await w.TripApp.openTripModal(); await sleep(30);
-    const r = { title: d.querySelector('#modal-title').textContent, noForm: !d.querySelector('#trip-form'), noExpand: !d.querySelector('#quota-expand'), btn: d.querySelector('#quota-request')?.textContent, contact: d.querySelector('.quota-contact')?.textContent };
+    const r = { title: d.querySelector('#modal-title').textContent, noForm: !d.querySelector('#trip-form'), noExpand: !d.querySelector('#quota-expand'), btn: d.querySelector('#quota-request')?.textContent };
+    d.querySelector('#quota-note').value = 'ทริปลูกค้า';
     d.querySelector('#quota-request').click(); await sleep(40);
-    r.requested = calls.rpc.some(c => c[0] === 'request_trip_quota');
+    r.requested = calls.rpc.find(c => c[0] === 'request_trip_quota')?.[1];
     r.after = d.querySelector('#modal-title').textContent;
-    r.mailto = decodeURIComponent(d.querySelector('.quota-actions a')?.getAttribute('href') || '').slice(0, 80);
+    r.noMailto = !d.querySelector('a[href^="mailto:"]');
     return r;
   });
   await scenario('Q3 pending + admin list', qcfg({ quota: 40, count: 40, pending: true, self_max: 40 }, { admin_list_quota_requests: { data: [{ id: 'R1', username: 'bumbim', display_name: 'บุ๋มบิ๋ม', quota_at: 40, trip_count: 40, note: '', created_at: '2026-12-23T15:00:00Z' }], error: null }, admin_decide_quota_request: { data: null, error: null } }), async (w, calls) => {
     const d = w.document; await sleep(1000); w.TripApp.closeModal();
     await w.TripApp.openTripModal(); await sleep(30);
-    const r = { pendingMsg: /รอผู้ดูแลระบบอนุมัติ/.test(d.querySelector('#modal-body').textContent) };
+    const r = { pendingMsg: /รอผู้ดูแลระบบอนุมัติ/.test(d.querySelector('#modal-body').textContent), badge: d.querySelector('#btn-admin-users').textContent };
     w.TripApp.closeModal(); w.TripApp.openUserAdmin(); await sleep(200);
     r.box = d.querySelector('#quota-req-box')?.textContent.replace(/\s+/g, ' ').slice(0, 90);
     d.querySelector('[data-qr="R1"][data-ok="1"]').click(); await sleep(40);
