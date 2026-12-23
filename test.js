@@ -499,18 +499,25 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     return { msg: q(w, '#verify-msg')?.textContent, btn: q(w, '#btn-verify-go')?.textContent };
   });
 
-  await scenario('P4 nudge + add email (local account)', { ...base('member'), rpc: { ...base('member').rpc, verify_my_password: (a) => ({ data: a.p_password === 'pw1', error: null }) } }, async (w, calls) => {
-    const r = { nudge: !!q(w, '#tb-email-nudge'), menuBtn: q(w, '#btn-my-email')?.textContent };
-    q(w, '#tb-en-add').click(); await sleep(50);
+  await scenario('P4 popup add email (local account)', { ...base('member'), rpc: { ...base('member').rpc, verify_my_password: (a) => ({ data: a.p_password === 'pw1', error: null }) } }, async (w, calls) => {
+    await sleep(1000);
+    const r = { popup: !!q(w, '#email-form') && /ยังไม่มีอีเมล/.test(q(w, '#modal-body').textContent), later: q(w, '#btn-email-later')?.textContent, menuBtn: q(w, '#btn-my-email')?.textContent, banner: !!q(w, '#tb-email-nudge') };
     fill(w, '#email-form', { email: 'New@Mail.com', pw: 'bad' }); await submit(w, '#email-form');
     r.badNoUpdate = !calls.updated;
     fill(w, '#email-form', { email: 'New@Mail.com', pw: 'pw1' }); await submit(w, '#email-form');
     r.updated = calls.updated && calls.updated[0];
+    r.snoozed = w.sessionStorage.getItem('tb_email_prompt_off');
     return r;
   });
 
+  await scenario('P4b popup later', base('member'), async (w) => {
+    await sleep(1000);
+    q(w, '#btn-email-later').click(); await sleep(30);
+    return { closed: !q(w, '#modal-backdrop').classList.contains('open'), snoozed: w.sessionStorage.getItem('tb_email_prompt_off') };
+  });
+
   await scenario('P5 real-email account: no nudge', { ...base('member'), user: { id: 'U1', email: 'a@real.com' } }, async (w) => {
-    return { nudge: !!q(w, '#tb-email-nudge'), menuBtn: q(w, '#btn-my-email')?.textContent };
+    await sleep(1000); return { popup: !!q(w, '#email-form'), menuBtn: q(w, '#btn-my-email')?.textContent };
   });
 
   await scenario('P6 invite from account metadata', { ...base('member'), user: { id: 'U1', email: 'a@real.com', user_metadata: { invite_token: 'abcdef0123456789abcdef01' } }, rpc: { ...base('member').rpc, accept_trip_invite: { data: { status: 'joined', trip_id: 'T1' }, error: null } } }, async (w, calls) => {

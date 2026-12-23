@@ -718,28 +718,24 @@
   }
 
   function renderEmailNudge() {
-    let bar = $('#tb-email-nudge');
-    const need = isLoggedIn() && state.user && !hasRealEmail() && !sessionStorage.getItem('tb_email_nudge_off');
-    if (!need) { if (bar) bar.remove(); return; }
-    if (bar) return;
-    const host = $('#tab-content');
-    if (!host || !host.parentNode) return;
-    bar = document.createElement('div');
-    bar.id = 'tb-email-nudge';
-    bar.className = 'tb-email-nudge';
-    bar.innerHTML = `<span>✉️ บัญชีนี้ยังไม่มีอีเมล เพิ่มอีเมลไว้เพื่อใช้ "ลืมรหัสผ่าน" ได้เอง</span>
-      <span class="tb-en-actions"><button type="button" class="btn btn-primary btn-sm" id="tb-en-add">เพิ่มอีเมล</button>
-      <button type="button" class="btn btn-glass btn-sm" id="tb-en-close" aria-label="ปิด">✕</button></span>`;
-    host.parentNode.insertBefore(bar, host);
-    $('#tb-en-add').onclick = () => openMyEmail();
-    $('#tb-en-close').onclick = () => { try { sessionStorage.setItem('tb_email_nudge_off', '1'); } catch (_) { /* ignore */ } bar.remove(); };
+    const old = $('#tb-email-nudge'); if (old) old.remove();
   }
 
-  function openMyEmail() {
+  // บัญชีที่ยังไม่มีอีเมล: เด้งหน้าต่างให้เพิ่มอีเมล (ครั้งละ 1 ครั้งต่อการเปิดแอป)
+  function maybePromptEmail() {
+    if (!isLoggedIn() || hasRealEmail() || state.user?.new_email) return;
+    try { if (sessionStorage.getItem('tb_email_prompt_off')) return; } catch (_) { /* ignore */ }
+    if ($('#modal-backdrop.open') || $('#th-panel[aria-hidden="false"]')) return;
+    openMyEmail(true);
+  }
+
+  function openMyEmail(prompt) {
     if (!isLoggedIn()) return;
     const real = hasRealEmail();
+    const later = () => { try { sessionStorage.setItem('tb_email_prompt_off', '1'); } catch (_) { /* ignore */ } closeModal(); };
     const pending = state.user?.new_email || '';
-    openModal(real ? '✉️ อีเมลของฉัน' : '✉️ เพิ่มอีเมล', `
+    openModal(real ? '✉️ อีเมลของฉัน' : '✉️ เพิ่มอีเมลให้บัญชีของคุณ', `
+      ${prompt ? '<p class="form-full" style="margin:0 0 10px;">บัญชีนี้ยังไม่มีอีเมล กรุณาเพิ่มอีเมลไว้ เพื่อใช้ <strong>ลืมรหัสผ่าน</strong> และเข้าสู่ระบบด้วยอีเมลได้เอง</p>' : ''}
       <form id="email-form" class="form-grid">
         <div class="field form-full"><label>อีเมลปัจจุบัน</label>
           <div class="input" style="opacity:.8;">${real ? esc(state.user.email) : 'ยังไม่มี'}</div>
@@ -750,10 +746,11 @@
           <input class="input" type="password" name="pw" required autocomplete="current-password" /></div>
         <p class="hint form-full">ระบบจะส่งลิงก์ยืนยันไปที่อีเมลใหม่ อีเมลจะเปลี่ยนหลังกดยืนยันแล้วเท่านั้น หลังจากนั้นเข้าสู่ระบบได้ทั้งชื่อผู้ใช้และอีเมล</p>
         <div class="form-full" style="display:flex;justify-content:flex-end;gap:8px;">
-          <button type="button" class="btn btn-glass" onclick="window.TripApp.closeModal()">ยกเลิก</button>
+          <button type="button" class="btn btn-glass" id="btn-email-later">${prompt ? 'ไว้ทีหลัง' : 'ยกเลิก'}</button>
           <button type="submit" class="btn btn-primary" id="btn-email-save">ส่งลิงก์ยืนยัน</button>
         </div>
       </form>`);
+    $('#btn-email-later').onclick = later;
     $('#email-form').onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -767,6 +764,7 @@
         if (!ok) return toast(authErrorText('wrong_password'));
         const { error } = await state.sb.auth.updateUser({ email }, { emailRedirectTo: appBaseUrl() });
         if (error) return toast('ส่งลิงก์ไม่สำเร็จ: ' + authErrorText(error));
+        try { sessionStorage.setItem('tb_email_prompt_off', '1'); } catch (_) { /* ignore */ }
         closeModal();
         openModal('📬 ตรวจสอบอีเมล', `<p>ส่งลิงก์ยืนยันไปที่ <strong>${esc(email)}</strong> แล้ว เปิดอีเมลแล้วกด "ยืนยันอีเมลใหม่"</p>
           <p class="hint">ไม่เห็นอีเมล? ดูในโฟลเดอร์สแปม/อีเมลขยะ</p>`);
@@ -1023,6 +1021,7 @@
       renderAll();
     }
     state.loadedUserId = state.user.id;
+    setTimeout(maybePromptEmail, 900);
     if (state._pendingAction === 'expense') {
       state._pendingAction = null;
       if (state.currentTripId && state.myRole !== 'viewer') setTimeout(() => openExpenseModal(), 200);
