@@ -1291,3 +1291,10 @@ html[data-tb-lite] *, html[data-tb-lite] *::before, html[data-tb-lite] *::after 
 .ins-x { border: none; background: transparent; color: var(--text-muted); font-size: 1rem; cursor: pointer; padding: 6px; }
 .ins-steps { margin: 8px 0 0 20px; line-height: 1.9; }
 .ins-key { display: inline-block; padding: 0 6px; border-radius: 6px; background: rgba(var(--accent-rgb), .1); font-weight: 700; }
+
+/* ชวนเพื่อนใช้ TripBuddy */
+.sa-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+.sa-actions .btn { text-decoration: none; }
+.sa-qr { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border-radius: var(--radius-md); background: #fff; margin-bottom: 6px; min-height: 80px; justify-content: center; }
+.sa-qr-img { width: 200px; height: 200px; image-rendering: pixelated; }
+.sa-qr-dl { font-size: .85rem; font-weight: 600; color: #4f46e5; text-decoration: none; }

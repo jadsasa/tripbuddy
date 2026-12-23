@@ -638,4 +638,16 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     await sleep(400);
     return { modal: w.document.querySelector('#modal-title')?.textContent, url: w.location.search };
   });
+
+  await scenario('Z3 share app', base('viewer'), async (w) => {
+    const d = w.document, r = {};
+    r.menu = d.querySelector('#user-pill #btn-share-app')?.textContent;
+    d.querySelector('#mobile-nav [data-more]').click(); await sleep(20);
+    r.more = !!d.querySelector('#modal-body [data-go="shareapp"]');
+    d.querySelector('#modal-body [data-go="shareapp"]').click(); await sleep(80);
+    r.title = d.querySelector('#modal-title')?.textContent; r.url = d.querySelector('#sa-url')?.value;
+    r.line = decodeURIComponent((d.querySelector('.sa-actions a[href*="line.me"]')?.href || '').split('/?')[1] || '').includes('tripbuddy') || d.querySelector('.sa-actions a[href*="line.me"]')?.href.includes(encodeURIComponent(w.location.origin));
+    r.copyBtn = !!d.querySelector('#sa-copy'); r.qrBox = !!d.querySelector('#sa-qr');
+    return r;
+  });
 })();

@@ -241,6 +241,60 @@
     dismiss() { try { localStorage.setItem('tripbuddy_install_dismissed', '1'); } catch (_) { /* ignore */ } document.querySelectorAll('.ins-banner').forEach(el => el.remove()); }
   };
 
+  // ---------- ชวนเพื่อนใช้ TripBuddy (ทุกคนกดได้) ----------
+  const APP_URL = location.origin + '/';
+  const shareText = 'มาวางแผนทริปและหารค่าใช้จ่ายด้วยกันใน TripBuddy 🧳 สมัครฟรี ใช้ได้ทั้งมือถือและคอม';
+  let qrLibPromise = null;
+  function loadQrLib() {
+    if (window.qrcode) return Promise.resolve(window.qrcode);
+    if (!qrLibPromise) qrLibPromise = new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+      sc.async = true;
+      sc.onload = () => (window.qrcode ? resolve(window.qrcode) : reject(new Error('qr')));
+      sc.onerror = () => { qrLibPromise = null; reject(new Error('qr')); };
+      document.head.appendChild(sc);
+    });
+    return qrLibPromise;
+  }
+  async function renderQr(box, text) {
+    try {
+      const qr = (await loadQrLib())(0, 'M');
+      qr.addData(text); qr.make();
+      const n = qr.getModuleCount(), cell = 6, pad = 4 * cell, size = n * cell + pad * 2;
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.fillStyle = '#111827';
+      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) g.fillRect(pad + k * cell, pad + r * cell, cell, cell);
+      const url = c.toDataURL('image/png');
+      box.innerHTML = `<img src="${url}" alt="QR Code ลิงก์ TripBuddy" class="sa-qr-img" />
+        <a class="sa-qr-dl" href="${url}" download="TripBuddy-QR.png">⬇️ บันทึกรูป QR</a>`;
+    } catch (_) {
+      box.innerHTML = '<div class="hint">โหลด QR Code ไม่ได้ (ไม่มีเน็ต?) ใช้ปุ่มคัดลอกลิงก์แทนได้</div>';
+    }
+  }
+  function shareApp() {
+    const msg = shareText + '\n' + APP_URL;
+    alertModal('💌 ชวนเพื่อนใช้ TripBuddy', `
+      <p style="margin-bottom:12px;">ส่งลิงก์นี้ให้เพื่อน เพื่อนสมัครแล้วสร้างทริปของตัวเองได้ทันที
+        <span class="hint">(ลิงก์นี้ไม่ได้พาเข้าทริปของคุณ ถ้าจะชวนเข้าทริปให้หัวหน้าทริปใช้ "ลิงก์เชิญ" ในเมนูแชร์)</span></p>
+      <div class="sa-link"><input class="input" id="sa-url" readonly value="${escH(APP_URL)}" onclick="this.select()" /></div>
+      <div class="sa-actions">
+        ${navigator.share ? '<button type="button" class="btn btn-primary" id="sa-native">📤 แชร์…</button>' : ''}
+        <a class="btn ${navigator.share ? 'btn-glass' : 'btn-primary'}" target="_blank" rel="noopener" href="https://line.me/R/msg/text/?${encodeURIComponent(msg)}">💬 ส่งทาง LINE</a>
+        <button type="button" class="btn btn-glass" id="sa-copy">📋 คัดลอกข้อความชวน</button>
+      </div>
+      <div class="sa-qr" id="sa-qr"><div class="hint">กำลังสร้าง QR Code…</div></div>
+      <div class="hint" style="text-align:center;">ให้เพื่อนที่อยู่ข้าง ๆ เปิดกล้องมือถือสแกนได้เลย</div>`);
+    const nat = document.getElementById('sa-native');
+    if (nat) nat.onclick = () => navigator.share({ title: 'TripBuddy', text: shareText, url: APP_URL }).catch(() => {});
+    document.getElementById('sa-copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(msg); toastMsg('คัดลอกข้อความชวนแล้ว วางในแชทได้เลย'); }
+      catch (_) { const i = document.getElementById('sa-url'); if (i) i.select(); toastMsg('กดค้างที่ลิงก์เพื่อคัดลอก'); }
+    };
+    renderQr(document.getElementById('sa-qr'), APP_URL);
+  }
+  window.TBShareApp = { open: shareApp, url: APP_URL };
+
   function addMenuButton() {
     const pill = document.getElementById('user-pill');
     if (!pill || document.getElementById('btn-theme')) return;
@@ -249,6 +303,11 @@
     b.textContent = '🎨 ธีมและหน้าตา';
     b.onclick = () => setTimeout(open, 30);
     const logout = document.getElementById('btn-logout');
+    const sb = document.createElement('button');
+    sb.type = 'button'; sb.id = 'btn-share-app'; sb.className = 'btn btn-glass btn-sm';
+    sb.textContent = '💌 ชวนเพื่อนใช้ TripBuddy';
+    sb.onclick = () => setTimeout(shareApp, 30);
+    pill.insertBefore(sb, logout || null);
     pill.insertBefore(b, logout || null);
     if (canOfferInstall() && !document.getElementById('btn-install')) {
       const ib = document.createElement('button');
