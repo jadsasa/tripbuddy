@@ -1323,3 +1323,5 @@ html[data-tb-lite] *, html[data-tb-lite] *::before, html[data-tb-lite] *::after 
 .quota-contact { padding: 12px 14px; border-radius: var(--radius-md); background: rgba(var(--accent-rgb), .08); border: 1px solid rgba(var(--accent-rgb), .25); }
 #btn-install-top { white-space: nowrap; }
 @media (max-width: 640px) { #btn-install-top .ins-top-txt { display: none; } }
+.quota-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.quota-actions a.btn { text-decoration: none; }

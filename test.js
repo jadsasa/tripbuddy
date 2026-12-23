@@ -726,13 +726,33 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     r.rpc = calls.rpc.find(c => c[0] === 'delete_my_account')?.[1];
     return r;
   });
-  await scenario('Q1 trip quota 20', (() => { const b = base('member'); const trips = Array.from({length:20}, (_, i) => ({ ...trip, id: 'T'+(i+1), name: 'ทริป'+(i+1), created_by: 'U1' })); return { ...b, tables: { ...b.tables, trip_trips: trips }, rpc: { ...b.rpc, get_signup_settings: { data: { signup_enabled: true, admin_contact: 'LINE: @jad' }, error: null } } }; })(), async (w) => {
+  const qcfg = (q, extra = {}) => { const b = base('admin'); return { ...b, rpc: { ...b.rpc, get_signup_settings: { data: { signup_enabled: true, admin_contact: 'LINE: @jad' }, error: null }, get_my_trip_quota: { data: q, error: null }, expand_my_trip_quota: { data: 40, error: null }, request_trip_quota: { data: 'R1', error: null }, ...extra } }; };
+  await scenario('Q1 20th trip -> expand', qcfg({ quota: 20, count: 20, pending: false, self_max: 40 }), async (w, calls) => {
     const d = w.document; await sleep(1000); w.TripApp.closeModal();
     await w.tbTripQuotaCheck(true); await sleep(20);
-    const r = { lastTitle: d.querySelector('#modal-title').textContent, contact: d.querySelector('.quota-contact')?.textContent };
-    w.TripApp.closeModal();
+    const r = { title: d.querySelector('#modal-title').textContent, text: d.querySelector('#modal-body p').textContent, btn: d.querySelector('#quota-expand')?.textContent };
+    d.querySelector('#quota-expand').click(); await sleep(30);
+    r.expanded = calls.rpc.some(c => c[0] === 'expand_my_trip_quota'); r.closed = !d.querySelector('#modal-backdrop').classList.contains('open');
+    return r;
+  });
+  await scenario('Q2 40 full -> request email', qcfg({ quota: 40, count: 40, pending: false, self_max: 40 }), async (w, calls) => {
+    const d = w.document; await sleep(1000); w.TripApp.closeModal();
     await w.TripApp.openTripModal(); await sleep(30);
-    r.fullTitle = d.querySelector('#modal-title').textContent; r.noForm = !d.querySelector('#trip-form');
+    const r = { title: d.querySelector('#modal-title').textContent, noForm: !d.querySelector('#trip-form'), noExpand: !d.querySelector('#quota-expand'), btn: d.querySelector('#quota-request')?.textContent, contact: d.querySelector('.quota-contact')?.textContent };
+    d.querySelector('#quota-request').click(); await sleep(40);
+    r.requested = calls.rpc.some(c => c[0] === 'request_trip_quota');
+    r.after = d.querySelector('#modal-title').textContent;
+    r.mailto = decodeURIComponent(d.querySelector('.quota-actions a')?.getAttribute('href') || '').slice(0, 80);
+    return r;
+  });
+  await scenario('Q3 pending + admin list', qcfg({ quota: 40, count: 40, pending: true, self_max: 40 }, { admin_list_quota_requests: { data: [{ id: 'R1', username: 'bumbim', display_name: 'บุ๋มบิ๋ม', quota_at: 40, trip_count: 40, note: '', created_at: '2026-12-23T15:00:00Z' }], error: null }, admin_decide_quota_request: { data: null, error: null } }), async (w, calls) => {
+    const d = w.document; await sleep(1000); w.TripApp.closeModal();
+    await w.TripApp.openTripModal(); await sleep(30);
+    const r = { pendingMsg: /รอผู้ดูแลระบบอนุมัติ/.test(d.querySelector('#modal-body').textContent) };
+    w.TripApp.closeModal(); w.TripApp.openUserAdmin(); await sleep(200);
+    r.box = d.querySelector('#quota-req-box')?.textContent.replace(/\s+/g, ' ').slice(0, 90);
+    d.querySelector('[data-qr="R1"][data-ok="1"]').click(); await sleep(40);
+    r.decide = calls.rpc.find(c => c[0] === 'admin_decide_quota_request')?.[1];
     return r;
   });
 

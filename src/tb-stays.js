@@ -727,41 +727,110 @@
     return prevErr(err);
   };
 
-  // ---------- จำกัด 20 ทริปต่อคน: แจ้งตอนสร้างทริปที่ 20 และเมื่อกดสร้างเกิน ----------
-  const TRIP_LIMIT = 20;
-  async function myTripCount() {
-    if (!state.sb || !state.user) return 0;
-    const { count, error } = await state.sb.from('trip_trips').select('id', { count: 'exact', head: true }).eq('created_by', state.user.id);
-    if (error || typeof count !== 'number') return state.trips.filter(t => t.created_by === state.user.id).length;
-    return count;
+  // ---------- โควตาทริป: 20 → กดขยายเองเป็น 40 → เกิน 40 ส่งคำขอทางอีเมลของแอป ----------
+  const APP_EMAIL = 'tripbuddy@jjandm.com';
+  async function myQuota() {
+    try {
+      const { data, error } = await state.sb.rpc('get_my_trip_quota');
+      if (!error && data) return data;
+    } catch (_) { /* ignore */ }
+    return { quota: 20, count: state.trips.filter(t => t.created_by === state.user?.id).length, pending: false, self_max: 40 };
   }
   function contactHtml() {
     const c = String(state.adminContact || '').trim();
-    return c ? `<div class="quota-contact">📞 ติดต่อผู้ดูแลระบบ: <strong>${esc(c)}</strong></div>` : '<div class="hint">กรุณาติดต่อผู้ดูแลระบบ</div>';
+    return c ? `<div class="quota-contact">📞 ติดต่อผู้ดูแลระบบ: <strong>${esc(c)}</strong></div>` : '';
   }
-  window.tbTripQuotaNotice = function (kind) {
+  function requestMailto(q) {
+    const uname = state.profile?.username || '';
+    const sub = `ขอเพิ่มจำนวนทริป TripBuddy (@${uname})`;
+    const body = `เรียนผู้ดูแลระบบ TripBuddy\n\nขอเพิ่มจำนวนทริปที่สร้างได้\nชื่อผู้ใช้: @${uname}\nชื่อที่แสดง: ${state.profile?.display_name || ''}\nสร้างแล้ว: ${q.count} / ${q.quota} ทริป\n\nขอบคุณครับ/ค่ะ`;
+    return `mailto:${APP_EMAIL}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
+  }
+  window.tbTripQuotaNotice = async function (kind, q) {
+    q = q || await myQuota();
     const full = kind === 'full';
-    openModal(full ? '⛔ สร้างทริปครบ 20 ทริปแล้ว' : '🎉 สร้างทริปสำเร็จ', `
-      <p style="margin:0 0 10px;">${full
-        ? 'บัญชีของคุณสร้างทริปครบ <strong>20 ทริป</strong> ซึ่งเป็นจำนวนสูงสุดแล้ว'
-        : 'ทริปนี้เป็น<strong>ทริปที่ 20</strong> ซึ่งเป็นจำนวนสูงสุดต่อบัญชี หลังจากนี้จะสร้างทริปใหม่ไม่ได้'}</p>
-      <p style="margin:0 0 12px;">ถ้าต้องการสร้างทริปเพิ่ม กรุณาติดต่อผู้ดูแลระบบ หรือลบทริปเก่าที่ไม่ใช้แล้ว</p>
-      ${contactHtml()}
-      <div style="display:flex;justify-content:flex-end;margin-top:16px;"><button type="button" class="btn btn-primary" onclick="window.TripApp.closeModal()">เข้าใจแล้ว</button></div>`);
+    const canExpand = q.quota < (q.self_max || 40);
+    const head = full
+      ? `<p style="margin:0 0 10px;">บัญชีของคุณสร้างทริปครบ <strong>${q.count}/${q.quota} ทริป</strong> แล้ว</p>`
+      : `<p style="margin:0 0 10px;">ทริปนี้เป็น<strong>ทริปที่ ${q.count}</strong> ครบจำนวนที่สร้างได้ (${q.quota} ทริป) แล้ว</p>`;
+    let action;
+    if (canExpand) {
+      action = `<p style="margin:0 0 12px;">กดขยายเพื่อสร้างได้อีก <strong>20 ทริป</strong> (รวมเป็น ${q.self_max || 40} ทริป) ได้ทันที</p>
+        <div class="quota-actions"><button type="button" class="btn btn-glass" onclick="window.TripApp.closeModal()">ไว้ทีหลัง</button>
+        <button type="button" class="btn btn-primary" id="quota-expand">➕ ขยายเพิ่มอีก 20 ทริป</button></div>`;
+    } else if (q.pending) {
+      action = `<div class="quota-contact">⏳ ส่งคำขอเพิ่มทริปไว้แล้ว รอผู้ดูแลระบบอนุมัติ</div>${contactHtml()}
+        <div class="quota-actions"><a class="btn btn-glass" href="${requestMailto(q)}">📧 ส่งอีเมลถึงผู้ดูแลระบบอีกครั้ง</a>
+        <button type="button" class="btn btn-primary" onclick="window.TripApp.closeModal()">เข้าใจแล้ว</button></div>`;
+    } else {
+      action = `<p style="margin:0 0 12px;">ขยายเองครบแล้ว ถ้าต้องการสร้างเพิ่ม กดส่งคำขอถึงผู้ดูแลระบบทางอีเมล <strong>${APP_EMAIL}</strong> (อนุมัติครั้งละ 20 ทริป) หรือลบทริปเก่าที่ไม่ใช้แล้ว</p>
+        ${contactHtml()}
+        <div class="quota-actions"><button type="button" class="btn btn-glass" onclick="window.TripApp.closeModal()">ไว้ทีหลัง</button>
+        <button type="button" class="btn btn-primary" id="quota-request">📧 ขอเพิ่มทริป</button></div>`;
+    }
+    openModal(full ? '⛔ สร้างทริปครบจำนวนแล้ว' : '🎉 สร้างทริปสำเร็จ', head + action);
+    const ex = $('#quota-expand');
+    if (ex) ex.onclick = async () => {
+      ex.disabled = true;
+      const { error } = await state.sb.rpc('expand_my_trip_quota');
+      if (error) { ex.disabled = false; return toast('ขยายไม่สำเร็จ: ' + authErrorText(error)); }
+      closeModal();
+      toast('ขยายแล้ว สร้างทริปได้ถึง 40 ทริป 🎉');
+    };
+    const rq = $('#quota-request');
+    if (rq) rq.onclick = async () => {
+      rq.disabled = true;
+      const { error } = await state.sb.rpc('request_trip_quota', { p_note: '' });
+      if (error && !String(error.message || '').includes('quota_request_pending')) { rq.disabled = false; return toast('ส่งคำขอไม่สำเร็จ: ' + authErrorText(error)); }
+      try { window.location.href = requestMailto(q); } catch (_) { /* ignore */ }
+      openModal('📧 ส่งคำขอแล้ว', `<p>บันทึกคำขอเพิ่มทริปแล้ว ผู้ดูแลระบบจะเห็นคำขอนี้ในหน้าตั้งค่าระบบ</p>
+        <p class="hint">ถ้าแอปอีเมลเปิดขึ้นมา กด "ส่ง" เพื่อแจ้งผู้ดูแลระบบอีกทาง หรือส่งเองไปที่ <strong>${APP_EMAIL}</strong></p>
+        <div class="quota-actions"><a class="btn btn-glass" href="${requestMailto(q)}">📧 เปิดอีเมลอีกครั้ง</a>
+        <button type="button" class="btn btn-primary" onclick="window.TripApp.closeModal()">เข้าใจแล้ว</button></div>`);
+    };
   };
   window.tbTripQuotaCheck = async function (justCreated) {
-    const n = await myTripCount();
-    if (justCreated && n === TRIP_LIMIT) window.tbTripQuotaNotice('last');
-    return n;
+    const q = await myQuota();
+    if (justCreated && q.count >= q.quota) window.tbTripQuotaNotice('last', q);
+    return q;
   };
   const prevOpenTrip = window.openTripModal;
   const openTripGuarded = async function (tripId = null) {
     if (!tripId && state.user && !state.offline) {
-      const n = await myTripCount();
-      if (n >= TRIP_LIMIT) return window.tbTripQuotaNotice('full');
+      const q = await myQuota();
+      if (q.count >= q.quota) return window.tbTripQuotaNotice('full', q);
     }
     return prevOpenTrip(tripId);
   };
   window.openTripModal = openTripGuarded;
   if (window.TripApp) window.TripApp.openTripModal = openTripGuarded;
+
+  // ผู้ดูแลระบบ: คำขอเพิ่มทริป (ในหน้าตั้งค่าระบบ)
+  const prevRefreshAdmin2 = window.refreshUserAdmin;
+  window.refreshUserAdmin = async function () {
+    await prevRefreshAdmin2();
+    const body = $('#user-admin-body');
+    if (!body || $('#quota-req-box')) return;
+    const { data, error } = await state.sb.rpc('admin_list_quota_requests');
+    if (error) return;
+    const rows = data || [];
+    const box = document.createElement('div');
+    box.id = 'quota-req-box';
+    box.className = 'auth-admin-signup';
+    box.style.flexDirection = 'column'; box.style.alignItems = 'stretch';
+    box.innerHTML = `<div style="font-weight:700;">คำขอเพิ่มจำนวนทริป (${rows.length})</div>
+      ${rows.length ? rows.map(r => `<div class="acc-row"><div><div class="acc-v">${esc(r.display_name)} <span class="hint">@${esc(r.username)}</span></div>
+        <div class="hint">สร้างแล้ว ${r.trip_count}/${r.quota_at} ทริป • ${fmtDateTime(r.created_at)}</div></div>
+        <div style="display:flex;gap:6px;"><button type="button" class="btn btn-glass btn-sm" data-qr="${esc(r.id)}" data-ok="0">ปฏิเสธ</button>
+        <button type="button" class="btn btn-primary btn-sm" data-qr="${esc(r.id)}" data-ok="1">อนุมัติ +20</button></div></div>`).join('') : '<div class="hint">ยังไม่มีคำขอ</div>'}`;
+    const anchor = $('#admin-contact-form');
+    if (anchor) anchor.insertAdjacentElement('afterend', box); else body.appendChild(box);
+    box.querySelectorAll('[data-qr]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      const { error: e2 } = await state.sb.rpc('admin_decide_quota_request', { p_id: b.dataset.qr, p_approve: b.dataset.ok === '1' });
+      if (e2) { b.disabled = false; return toast('บันทึกไม่สำเร็จ: ' + authErrorText(e2)); }
+      toast(b.dataset.ok === '1' ? 'อนุมัติแล้ว (+20 ทริป)' : 'ปฏิเสธคำขอแล้ว');
+      box.remove(); window.refreshUserAdmin();
+    });
+  };
 })();
