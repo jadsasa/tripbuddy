@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>คำขอตั้งรหัสผ่านใหม่</title></head>
+<body style="margin:0;padding:0;background-color:#f3f5f7;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f3f5f7" style="background-color:#f3f5f7;">
+<tr><td align="center" style="padding:28px 12px;">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:560px;background-color:#ffffff;border:1px solid #e3e7eb;border-radius:12px;">
+<tr><td style="padding:22px 32px;border-bottom:1px solid #eef0f2;font-family:Tahoma,'Segoe UI','Leelawadee UI',Arial,sans-serif;">
+<span style="font-size:20px;font-weight:bold;color:#0f766e;">TripBuddy</span>
+<span style="font-size:13px;color:#6b7280;">&nbsp;·&nbsp;วางแผนทริปกับเพื่อน</span>
+</td></tr>
+<tr><td style="padding:28px 32px 8px 32px;font-family:Tahoma,'Segoe UI','Leelawadee UI',Arial,sans-serif;">
+<h1 style="margin:0 0 14px 0;font-size:20px;line-height:1.4;color:#111827;font-weight:bold;">คำขอตั้งรหัสผ่านใหม่</h1>
+<p style="margin:0 0 22px 0;font-size:15px;line-height:1.7;color:#374151;">เราได้รับคำขอตั้งรหัสผ่านใหม่สำหรับบัญชี TripBuddy ที่ใช้อีเมล <strong>{{ .Email }}</strong></p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td align="center" bgcolor="#0f766e" style="border-radius:8px;background-color:#0f766e;">
+<a href="{{ .SiteURL }}/?tb_verify={{ .TokenHash }}&amp;type=recovery" target="_blank" style="display:inline-block;padding:13px 32px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px;font-family:Tahoma,'Segoe UI','Leelawadee UI',Arial,sans-serif;">ตั้งรหัสผ่านใหม่</a>
+</td></tr></table>
+<p style="margin:16px 0 0 0;font-size:13px;line-height:1.6;color:#6b7280;">เมื่อกดปุ่ม ระบบจะเปิดหน้า TripBuddy และให้คุณกดยืนยันอีกครั้งเพื่อความปลอดภัย</p>
+</td></tr>
+<tr><td style="padding:20px 32px 8px 32px;font-family:Tahoma,'Segoe UI','Leelawadee UI',Arial,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f8fafb" style="background-color:#f8fafb;border-radius:8px;">
+<tr><td style="padding:14px 16px;font-size:13px;line-height:1.6;color:#4b5563;font-family:Tahoma,'Segoe UI','Leelawadee UI',Arial,sans-serif;">
+หากคุณไม่ได้ขอตั้งรหัสผ่านใหม่ สามารถละเว้นอีเมลนี้ได้ รหัสผ่านเดิมยังใช้งานได้ตามปกติ<br>ลิงก์นี้ใช้ได้ครั้งเดียวและมีอายุจำกัด TripBuddy จะไม่ขอรหัสผ่านของคุณทางอีเมล
+</td></tr></table>
+</td></tr>
+<tr><td style="padding:16px 32px 26px 32px;font-family:Tahoma,'Segoe UI','Leelawadee UI',Arial,sans-serif;">
+<p style="margin:0;font-size:12px;line-height:1.6;color:#9ca3af;">ถ้าปุ่มกดไม่ได้ ให้คัดลอกลิงก์นี้ไปเปิดในเบราว์เซอร์<br>
+<a href="{{ .SiteURL }}/?tb_verify={{ .TokenHash }}&amp;type=recovery" style="color:#0f766e;word-break:break-all;">{{ .SiteURL }}/?tb_verify={{ .TokenHash }}&amp;type=recovery</a></p>
+</td></tr>
+</table>
+<p style="margin:16px 0 0 0;font-size:12px;line-height:1.6;color:#9ca3af;font-family:Tahoma,'Segoe UI','Leelawadee UI',Arial,sans-serif;">อีเมลนี้ส่งอัตโนมัติจาก TripBuddy (tripbuddy-jjm17.vercel.app) กรุณาอย่าตอบกลับ</p>
+</td></tr></table>
+</body></html>
