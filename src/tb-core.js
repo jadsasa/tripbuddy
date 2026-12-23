@@ -1070,69 +1070,13 @@
     await refreshUserAdmin();
   }
 
+  // หน้าตั้งค่าระบบ: ผู้ดูแลระบบไม่จัดการบัญชีของคนอื่น (ไม่มีรายชื่อผู้ใช้/ปิดเปิดการสมัคร)
   async function refreshUserAdmin() {
     const body = $('#user-admin-body');
     if (!body) return;
-    const { data, error } = await state.sb.rpc('list_local_users');
-    if (error) {
-      body.innerHTML = `<div class="empty-state">โหลดรายชื่อผู้ใช้ไม่สำเร็จ: ${esc(authErrorText(error))}</div>`;
-      return;
-    }
-    const users = data || [];
-    let signupOn = true;
-    try { const r = await state.sb.rpc('get_signup_settings'); if (r.data && r.data.signup_enabled === false) signupOn = false; } catch (_) { /* ignore */ }
     body.className = '';
     body.style.padding = '';
-    body.innerHTML = `
-      <div class="auth-admin-signup">
-        <div><div style="font-weight:700;">เปิดให้สมัครสมาชิกเอง</div>
-          <div class="hint">${signupOn ? 'เปิดอยู่: ใครก็สมัครด้วยอีเมลแล้วสร้างทริปเองได้' : 'ปิดอยู่: ไม่รับสมาชิกใหม่ (ลิงก์เชิญยังใช้ได้กับคนที่มีบัญชีแล้ว)'}</div></div>
-        <button type="button" class="btn ${signupOn ? 'btn-glass' : 'btn-primary'} btn-sm" id="btn-toggle-signup">${signupOn ? 'ปิดการสมัคร' : 'เปิดการสมัคร'}</button>
-      </div>
-      <form id="admin-contact-form" class="auth-admin-signup" style="margin-bottom:18px;">
-        <div style="flex:1;min-width:200px;"><div style="font-weight:700;">ช่องทางติดต่อผู้ดูแลระบบ</div>
-          <div class="hint">แสดงเมื่อมีคนสร้างทริปครบ 20 ทริป เช่น LINE ID หรืออีเมล</div>
-          <input class="input" name="contact" maxlength="200" value="${esc(state.adminContact || '')}" placeholder="เช่น LINE: @tripbuddy" style="margin-top:6px;" /></div>
-        <button type="submit" class="btn btn-glass btn-sm">บันทึก</button>
-      </form>
-      <h4 style="margin-bottom:8px;">ผู้ใช้ทั้งหมด (${users.length})</h4>
-      <div class="item-list">
-        ${users.map(u => `
-          <div class="list-row">
-            <div class="row-left">
-              <div>
-                <div style="font-weight:700;">${esc(u.display_name || u.username)} <span class="tag">${u.role === 'admin' ? 'ผู้ดูแลระบบ' : 'ผู้ใช้'}</span>${u.is_active === false ? ' <span class="tag tag-archived">ปิดใช้งาน</span>' : ''}</div>
-                <div style="font-size:0.78rem;color:var(--text-muted);">@${esc(u.username)} • ${u.trip_count || 0} ทริป • สร้างเมื่อ ${fmtDateTime(u.created_at)}</div>
-              </div>
-            </div>
-            <div class="row-right" style="flex-wrap:wrap;justify-content:flex-end;">
-              <button class="btn btn-glass btn-sm" onclick="window.TripApp.adminRename('${esc(u.id)}')">เปลี่ยนชื่อ</button>
-              <button class="btn btn-glass btn-sm" onclick="window.TripApp.adminResetPassword('${esc(u.id)}')">รีเซ็ตรหัสผ่าน</button>
-              ${u.id === state.user?.id ? '' : `
-                <button class="btn btn-glass btn-sm" onclick="window.TripApp.adminToggleRole('${esc(u.id)}')">${u.role === 'admin' ? 'ลดเป็นผู้ใช้' : 'ตั้งเป็นผู้ดูแลระบบ'}</button>
-                <button class="btn btn-glass btn-sm" onclick="window.TripApp.adminToggleActive('${esc(u.id)}')">${u.is_active === false ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</button>
-                <button class="btn btn-danger-soft btn-sm" onclick="window.TripApp.adminDeleteUser('${esc(u.id)}')">ลบ</button>`}
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    `;
-    state.adminUsers = users;
-
-    $('#btn-toggle-signup').onclick = async () => {
-      const { error: e2 } = await state.sb.rpc('admin_set_signup_enabled', { p_enabled: !signupOn });
-      if (e2) return toast('บันทึกไม่สำเร็จ: ' + authErrorText(e2));
-      toast(!signupOn ? 'เปิดให้สมัครสมาชิกเองแล้ว' : 'ปิดการสมัครสมาชิกเองแล้ว');
-      refreshUserAdmin();
-    };
-    $('#admin-contact-form').onsubmit = async (e) => {
-      e.preventDefault();
-      const v = String(new FormData(e.target).get('contact') || '').trim();
-      const { error: e3 } = await state.sb.rpc('admin_set_admin_contact', { p_contact: v });
-      if (e3) return toast('บันทึกไม่สำเร็จ: ' + authErrorText(e3));
-      state.adminContact = v;
-      toast('บันทึกช่องทางติดต่อแล้ว');
-    };
+    body.innerHTML = '';
   }
 
   // ---------- Export CSV (เปิดใน Excel ได้ ภาษาไทยไม่เพี้ยน) ----------

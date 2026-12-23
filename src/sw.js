@@ -1,6 +1,6 @@
 // TripBuddy service worker: network-first สำหรับไฟล์แอป (ได้เวอร์ชันล่าสุดเสมอ) + cache สำรองเมื่อออฟไลน์
 // ไม่แคช API ของ Supabase / ข้อมูลผู้ใช้ / รูปที่ signed URL
-const CACHE = 'tripbuddy-shell-v33';
+const CACHE = 'tripbuddy-shell-v34';
 const SHELL = ['./', './app.js', './tb-core.js', './tb-account.js', './tb-trip.js', './tb-stays.js', './tb-theme.js', './tb-theme-boot.js', './icons.js', './styles.css', './manifest.webmanifest', './icon-any-192.png', './icon-any-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {

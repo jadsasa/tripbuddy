@@ -1,0 +1,17 @@
+begin;
+grant execute on function public.list_local_users() to authenticated;
+grant execute on function public.admin_delete_local_user(uuid) to authenticated;
+grant execute on function public.admin_reset_local_user_password(uuid, text) to authenticated;
+grant execute on function public.admin_set_user_active(uuid, boolean) to authenticated;
+grant execute on function public.admin_set_user_role(uuid, text) to authenticated;
+grant execute on function public.admin_update_user_display_name(uuid, text) to authenticated;
+grant execute on function public.admin_user_trips(uuid) to authenticated;
+grant execute on function public.admin_members_overview() to authenticated;
+grant execute on function public.admin_set_signup_enabled(boolean) to authenticated;
+grant execute on function public.admin_set_admin_contact(text) to authenticated;
+grant execute on function public.bootstrap_first_admin(text, text, text) to anon, authenticated;
+drop policy if exists profiles_select_own on public.profiles;
+create policy profiles_select_own on public.profiles for select using ((id = auth.uid()) OR is_admin());
+drop policy if exists profiles_update_admin on public.profiles;
+create policy profiles_update_admin on public.profiles for update using (is_admin()) with check (is_admin());
+commit;

@@ -524,20 +524,16 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     return { accepted: calls.rpc.find(c => c[0] === 'accept_trip_invite')?.[1], cleared: calls.updated && calls.updated[0][0] };
   });
 
-  await scenario('P7 admin settings panel', { ...base('admin'), rpc: { ...base('admin').rpc, get_signup_settings: { data: { signup_enabled: true, admin_contact: 'LINE @x' }, error: null }, admin_set_admin_contact: { data: null, error: null } } }, async (w, calls) => {
-    const r = { label: q(w, '#user-email-label')?.textContent, btn: q(w, '#btn-admin-users')?.textContent };
-    q(w, '#btn-admin-users').click(); await sleep(150);
-    const t = q(w, '#user-admin-body')?.textContent || '';
-    r.noCreate = !q(w, '#admin-create-form') && !/สร้างผู้ใช้หลายคน/.test(t) && !/ภาพรวมสมาชิก/.test(t);
-    r.noTripBtn = !w.document.querySelector('[onclick*="adminManageTrips"]');
-    r.backup = !!q(w, '#btn-backup');
-    r.contactVal = q(w, '#admin-contact-form [name="contact"]')?.value;
-    q(w, '#admin-contact-form [name="contact"]').value = 'LINE @jad'; await submit(w, '#admin-contact-form');
-    r.saved = calls.rpc.find(c => c[0] === 'admin_set_admin_contact')?.[1];
-    r.tripLimitMsg = w.authErrorText({ message: 'trip_limit' });
+  await scenario('P7 admin settings panel (minimal)', { ...base('admin'), rpc: { ...base('admin').rpc, admin_list_quota_requests: { data: [], error: null } } }, async (w, calls) => {
+    const d = w.document; const r = { label: d.querySelector('#user-email-label')?.textContent, btn: d.querySelector('#btn-admin-users')?.textContent };
+    d.querySelector('#btn-admin-users').click(); await sleep(200);
+    const t = d.querySelector('#user-admin-body')?.textContent || '';
+    r.noSignupToggle = !d.querySelector('#btn-toggle-signup'); r.noContact = !d.querySelector('#admin-contact-form');
+    r.noUserList = !/ผู้ใช้ทั้งหมด/.test(t) && !d.querySelector('[onclick*="adminResetPassword"]');
+    r.noListRpc = !calls.rpc.some(c => c[0] === 'list_local_users');
+    r.backup = !!d.querySelector('#btn-backup'); r.quotaBox = !!d.querySelector('#quota-req-box');
     return r;
   });
-
   await scenario('S3 login email + mismatch + forgot', anon(), async (w, calls) => {
     fill(w, '#login-form', { username: 'Jad@Example.com', password: 'x' });
     await submit(w, '#login-form');
@@ -580,12 +576,6 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
 
   await scenario('S8 signup disabled', anon({ rpc: { get_signup_settings: { data: { signup_enabled: false }, error: null } } }), async (w) => {
     return { tabs: w.document.querySelectorAll('.auth-tabs').length, hint: /ปิดรับสมัคร/.test(q(w, '#login-form').textContent) };
-  });
-
-  await scenario('S9 admin signup toggle', base('admin'), async (w, calls) => {
-    w.TripApp.openUserAdmin ? w.TripApp.openUserAdmin() : w.eval('openUserAdmin()'); await sleep(80);
-    const b = q(w, '#btn-toggle-signup'); const txt = b && b.textContent; b && b.click(); await sleep(40);
-    return { txt, rpc: calls.rpc.find(c => c[0] === 'admin_set_signup_enabled')?.[1] };
   });
 
   await scenario('T1 theme panel', base('member'), async (w) => {
