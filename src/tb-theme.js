@@ -236,9 +236,32 @@
       <button type="button" class="ins-x" title="ไม่ต้องแสดงอีก" onclick="window.TBInstall.dismiss()">✕</button>
     </div>`;
   }
+  // ปุ่มติดตั้งเล็ก ๆ ที่แถบบน ข้างปุ่มแชร์ (แทนแถบใหญ่ในหน้าภาพรวม)
+  function syncInstallTop() {
+    const share = document.getElementById('btn-share-trip');
+    if (!share || !share.parentNode) return;
+    let b = document.getElementById('btn-install-top');
+    let installed = false;
+    try { installed = !!localStorage.getItem('tripbuddy_installed'); } catch (_) { /* ignore */ }
+    const show = !isStandalone() && !installed && (isMobile || !!window.__tbInstallEvt);
+    if (!show) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button'; b.id = 'btn-install-top'; b.className = 'btn btn-glass btn-sm';
+      b.title = 'ติดตั้ง TripBuddy เป็นแอป';
+      b.innerHTML = '📲<span class="ins-top-txt"> ติดตั้งแอป</span>';
+      b.onclick = () => installApp();
+      share.parentNode.insertBefore(b, share);
+    }
+  }
+  window.addEventListener('beforeinstallprompt', () => setTimeout(syncInstallTop, 0));
+  window.addEventListener('appinstalled', () => setTimeout(syncInstallTop, 0));
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncInstallTop); else syncInstallTop();
+
   window.TBInstall = {
     install: installApp, canOffer: canOfferInstall, bannerHtml: installBannerHtml, isStandalone,
-    dismiss() { try { localStorage.setItem('tripbuddy_install_dismissed', '1'); } catch (_) { /* ignore */ } document.querySelectorAll('.ins-banner').forEach(el => el.remove()); }
+    dismiss() { try { localStorage.setItem('tripbuddy_install_dismissed', '1'); } catch (_) { /* ignore */ } document.querySelectorAll('.ins-banner').forEach(el => el.remove()); },
+    syncTop: syncInstallTop
   };
 
   // ---------- ชวนเพื่อนใช้ TripBuddy (ทุกคนกดได้) ----------

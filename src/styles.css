@@ -1321,3 +1321,5 @@ html[data-tb-lite] *, html[data-tb-lite] *::before, html[data-tb-lite] *::after 
 .acc-danger summary { cursor: pointer; font-size: .85rem; color: var(--text-muted); }
 .acc-danger-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 12px 14px; border: 1px solid rgba(220, 38, 38, .35); border-radius: var(--radius-md); background: rgba(220, 38, 38, .05); }
 .quota-contact { padding: 12px 14px; border-radius: var(--radius-md); background: rgba(var(--accent-rgb), .08); border: 1px solid rgba(var(--accent-rgb), .25); }
+#btn-install-top { white-space: nowrap; }
+@media (max-width: 640px) { #btn-install-top .ins-top-txt { display: none; } }
