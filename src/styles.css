@@ -1311,3 +1311,12 @@ html[data-tb-lite] *, html[data-tb-lite] *::before, html[data-tb-lite] *::after 
 .tb-email-nudge { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 14px; border-radius: var(--radius-md); background: rgba(var(--accent-rgb), .10); border: 1px solid rgba(var(--accent-rgb), .25); font-size: .9rem; line-height: 1.5; }
 .tb-email-nudge .tb-en-actions { display: flex; gap: 6px; flex-shrink: 0; }
 #admin-contact-form { flex-wrap: wrap; }
+
+/* บัญชีของฉัน */
+.acc-rows { display: flex; flex-direction: column; gap: 2px; }
+.acc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 2px; border-bottom: 1px solid rgba(var(--accent-rgb), .12); }
+.acc-k { font-size: .8rem; color: var(--text-muted); }
+.acc-v { font-weight: 600; word-break: break-all; }
+.acc-danger { margin-top: 18px; }
+.acc-danger summary { cursor: pointer; font-size: .85rem; color: var(--text-muted); }
+.acc-danger-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 12px 14px; border: 1px solid rgba(220, 38, 38, .35); border-radius: var(--radius-md); background: rgba(220, 38, 38, .05); }

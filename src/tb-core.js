@@ -709,11 +709,11 @@
       btn.id = 'btn-my-email';
       btn.className = 'btn btn-glass btn-sm';
       btn.style.padding = '4px 10px';
-      btn.onclick = () => openMyEmail();
+      btn.onclick = () => openMyAccount();
       const pw = $('#btn-change-password');
       pill.insertBefore(btn, pw || $('#btn-logout') || null);
     }
-    btn.textContent = hasRealEmail() || !isLoggedIn() ? '✉️ อีเมลของฉัน' : '✉️ เพิ่มอีเมล (แนะนำ)';
+    btn.textContent = hasRealEmail() || !isLoggedIn() ? '👤 บัญชีของฉัน' : '👤 บัญชีของฉัน (เพิ่มอีเมล)';
     return btn;
   }
 
@@ -727,6 +727,32 @@
     try { if (sessionStorage.getItem('tb_email_prompt_off')) return; } catch (_) { /* ignore */ }
     if ($('#modal-backdrop.open') || $('#th-panel[aria-hidden="false"]')) return;
     openMyEmail(true);
+  }
+
+  // ---------- บัญชีของฉัน: อีเมล รหัสผ่าน และลบบัญชี (แยกไว้ด้านล่าง กันกดผิด) ----------
+  function openMyAccount() {
+    if (!isLoggedIn()) return;
+    const uname = state.profile?.username || '';
+    const real = hasRealEmail();
+    openModal('👤 บัญชีของฉัน', `
+      <div class="acc-rows">
+        <div class="acc-row"><div><div class="acc-k">ชื่อผู้ใช้</div><div class="acc-v">@${esc(uname)}</div></div></div>
+        <div class="acc-row"><div><div class="acc-k">อีเมล</div><div class="acc-v">${real ? esc(state.user.email) : '<span style="color:var(--text-muted);">ยังไม่มี</span>'}</div></div>
+          <button type="button" class="btn ${real ? 'btn-glass' : 'btn-primary'} btn-sm" id="acc-email">${real ? 'เปลี่ยนอีเมล' : 'เพิ่มอีเมล'}</button></div>
+        <div class="acc-row"><div><div class="acc-k">รหัสผ่าน</div><div class="acc-v">••••••</div></div>
+          <button type="button" class="btn btn-glass btn-sm" id="acc-pw">เปลี่ยนรหัสผ่าน</button></div>
+      </div>
+      <details class="acc-danger">
+        <summary>การตั้งค่าขั้นสูง</summary>
+        <div class="acc-danger-box">
+          <div><div style="font-weight:700;">ลบบัญชีถาวร</div>
+            <div class="hint">ลบบัญชีและข้อมูลส่วนตัวทั้งหมด กู้คืนไม่ได้</div></div>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="acc-del">ลบบัญชี…</button>
+        </div>
+      </details>`);
+    $('#acc-email').onclick = () => openMyEmail();
+    $('#acc-pw').onclick = () => openChangePassword();
+    $('#acc-del').onclick = () => { closeModal(); window.TripApp && window.TripApp.openDeleteAccount && window.TripApp.openDeleteAccount(); };
   }
 
   function openMyEmail(prompt) {
@@ -870,7 +896,7 @@
     if (!pill || !label) return;
     const adminBtn = ensureAdminButton();
     const pwBtn = ensurePasswordButton();
-    if (pwBtn) pwBtn.style.display = isLoggedIn() ? 'inline-flex' : 'none';
+    if (pwBtn) pwBtn.style.display = 'none'; // ย้ายไปอยู่ในหน้า "บัญชีของฉัน"
     const emBtn = ensureEmailButton();
     if (emBtn) emBtn.style.display = isLoggedIn() ? 'inline-flex' : 'none';
     renderEmailNudge();
@@ -2230,7 +2256,7 @@ ${rows.map(e => `<tr><td>${esc(fmtDate(e.expense_date))}</td><td>${esc(e.title)}
     openCategoryManager,
     openMemberModal,
     openUserAdmin,
-    openChangePassword,
+    openChangePassword, openMyAccount, openMyEmail,
     exportCsv,
     printTripSummary,
     copyTripSummary,

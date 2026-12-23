@@ -309,13 +309,6 @@
     sb.onclick = () => setTimeout(shareApp, 30);
     pill.insertBefore(sb, logout || null);
     pill.insertBefore(b, logout || null);
-    if (!document.getElementById('btn-delete-account')) {
-      const db = document.createElement('button');
-      db.type = 'button'; db.id = 'btn-delete-account'; db.className = 'btn btn-glass btn-sm tb-danger-item';
-      db.textContent = '🗑️ ลบบัญชีของฉัน';
-      db.onclick = () => setTimeout(() => window.TripApp && window.TripApp.openDeleteAccount && window.TripApp.openDeleteAccount(), 30);
-      pill.appendChild(db);
-    }
     if (canOfferInstall() && !document.getElementById('btn-install')) {
       const ib = document.createElement('button');
       ib.type = 'button'; ib.id = 'btn-install'; ib.className = 'btn btn-glass btn-sm';

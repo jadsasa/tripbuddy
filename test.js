@@ -712,8 +712,13 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
       my_account_deletion_preview: { data: { last_admin: false, owner_shared: [], owner_solo: [{ id: 'T9', name: 'ทริปเดี่ยว' }], member_of: [{ id: 'T1', name: 'ทริปเพื่อน' }] }, error: null },
       delete_my_account: { data: { deleted_trips: 1, left_trips: 1 }, error: null } } }, async (w, calls) => {
     const d = w.document, r = {};
-    r.menu = d.querySelector('#user-pill #btn-delete-account')?.textContent;
-    await w.TripApp.openDeleteAccount(); await sleep(20);
+    await sleep(1000); w.TripApp.closeModal();
+    r.notInMenu = !d.querySelector('#user-pill #btn-delete-account');
+    r.menuAcc = d.querySelector('#btn-my-email')?.textContent;
+    d.querySelector('#btn-my-email').click(); await sleep(30);
+    r.accRows = [...d.querySelectorAll('.acc-k')].map(x => x.textContent);
+    r.dangerClosed = !d.querySelector('details.acc-danger').open;
+    d.querySelector('#acc-del').click(); await sleep(60);
     r.lists = d.querySelector('.del-list')?.textContent.replace(/\s+/g, ' ').trim().slice(0, 140);
     r.disabled0 = d.querySelector('#del-go').disabled;
     const inp = d.querySelector('#del-confirm'); inp.value = 'ลบบัญชี'; inp.dispatchEvent(new w.Event('input'));
