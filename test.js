@@ -650,4 +650,25 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     r.copyBtn = !!d.querySelector('#sa-copy'); r.qrBox = !!d.querySelector('#sa-qr');
     return r;
   });
+
+  await scenario('D1 delete my account', { ...base('member'), rpc: { ...base('member').rpc,
+      my_account_deletion_preview: { data: { last_admin: false, owner_shared: [], owner_solo: [{ id: 'T9', name: 'ทริปเดี่ยว' }], member_of: [{ id: 'T1', name: 'ทริปเพื่อน' }] }, error: null },
+      delete_my_account: { data: { deleted_trips: 1, left_trips: 1 }, error: null } } }, async (w, calls) => {
+    const d = w.document, r = {};
+    r.menu = d.querySelector('#user-pill #btn-delete-account')?.textContent;
+    await w.TripApp.openDeleteAccount(); await sleep(20);
+    r.lists = d.querySelector('.del-list')?.textContent.replace(/\s+/g, ' ').trim().slice(0, 140);
+    r.disabled0 = d.querySelector('#del-go').disabled;
+    const inp = d.querySelector('#del-confirm'); inp.value = 'ลบบัญชี'; inp.dispatchEvent(new w.Event('input'));
+    r.disabled1 = d.querySelector('#del-go').disabled;
+    d.querySelector('#del-go').click(); await sleep(60);
+    r.rpc = calls.rpc.find(c => c[0] === 'delete_my_account')?.[1];
+    return r;
+  });
+  await scenario('D2 delete blocked (owner shared)', { ...base('owner'), rpc: { ...base('owner').rpc,
+      my_account_deletion_preview: { data: { last_admin: false, owner_shared: [{ id: 'T1', name: 'ทริปน่าน' }], owner_solo: [], member_of: [] }, error: null } } }, async (w) => {
+    await w.TripApp.openDeleteAccount(); await sleep(20);
+    const d = w.document;
+    return { warn: d.querySelector('.del-warn')?.textContent.includes('ทริปน่าน'), noGo: !d.querySelector('#del-go') };
+  });
 })();

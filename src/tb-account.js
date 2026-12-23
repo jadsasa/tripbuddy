@@ -421,7 +421,48 @@
         toast(`โอนหัวหน้าทริปให้ ${m.name} แล้ว`);
       };
     },
-    transferOwner(userId) { return window.TripApp.openTransferOwner(userId); }
+    transferOwner(userId) { return window.TripApp.openTransferOwner(userId); },
+    async openDeleteAccount() {
+      if (!state.user) return;
+      if (state.offline) return toast('ต้องเชื่อมต่ออินเทอร์เน็ตก่อนลบบัญชี');
+      const { data: pv, error } = await state.sb.rpc('my_account_deletion_preview');
+      if (error) return toast('ตรวจสอบบัญชีไม่สำเร็จ: ' + authErrorText(error));
+      const li = (arr) => arr.map(t => `<li>${esc(t.name)}</li>`).join('');
+      const blocked = pv.last_admin || (pv.owner_shared || []).length;
+      openModal('🗑️ ลบบัญชีของฉัน', blocked ? `
+        ${pv.last_admin ? '<div class="del-warn">คุณเป็นผู้ดูแลระบบ (Admin) คนสุดท้าย ลบบัญชีไม่ได้ ต้องตั้ง Admin คนอื่นก่อน</div>' : ''}
+        ${(pv.owner_shared || []).length ? `<div class="del-warn">คุณเป็นหัวหน้าทริปที่ยังมีสมาชิกคนอื่นอยู่ ต้อง <b>โอนหัวหน้าทริป</b> ให้คนอื่นก่อน:
+          <ul>${li(pv.owner_shared)}</ul>
+          <div class="hint">เปิดทริป → สมาชิกในทริป → 👑 โอนหัวหน้าทริป (ติ๊ก "ออกจากทริปหลังโอน" ได้)</div></div>` : ''}
+        <div style="display:flex;justify-content:flex-end;margin-top:14px;"><button type="button" class="btn btn-glass" onclick="window.TripApp.closeModal()">ปิด</button></div>`
+      : `
+        <p>การลบบัญชี <b>ย้อนกลับไม่ได้</b> และจะเกิดสิ่งต่อไปนี้:</p>
+        <ul class="del-list">
+          <li>ลบชื่อผู้ใช้ รหัสผ่าน และการตั้งค่าของคุณ ล็อกอินไม่ได้อีก</li>
+          ${(pv.owner_solo || []).length ? `<li><b>ลบทริปที่มีคุณคนเดียว</b> พร้อมข้อมูลทั้งหมดในทริป:<ul>${li(pv.owner_solo)}</ul></li>` : ''}
+          ${(pv.member_of || []).length ? `<li>ออกจากทริป:<ul>${li(pv.member_of)}</ul>
+            <span class="hint">ชื่อคุณยังอยู่ในบิลเก่าของทริปเหล่านี้ เพื่อให้เพื่อนคำนวณเงินได้ถูกต้อง</span></li>` : ''}
+        </ul>
+        <div class="field" style="margin-top:12px;"><label>พิมพ์คำว่า <b>ลบบัญชี</b> เพื่อยืนยัน</label>
+          <input class="input" id="del-confirm" autocomplete="off" /></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" class="btn btn-glass" onclick="window.TripApp.closeModal()">ยกเลิก</button>
+          <button type="button" class="btn btn-danger" id="del-go" disabled>ลบบัญชีถาวร</button>
+        </div>`);
+      if (blocked) return;
+      const inp = $('#del-confirm'), go = $('#del-go');
+      inp.oninput = () => { go.disabled = inp.value.trim() !== 'ลบบัญชี'; };
+      go.onclick = async () => {
+        go.disabled = true;
+        const { error: e2 } = await state.sb.rpc('delete_my_account', { p_confirm: inp.value.trim() });
+        if (e2) { go.disabled = false; return toast('ลบบัญชีไม่สำเร็จ: ' + authErrorText(e2)); }
+        closeModal();
+        try { localStorage.removeItem('tripbuddy_trip_id'); localStorage.removeItem('tripbuddy_theme'); localStorage.removeItem('tripbuddy_trip_colors'); } catch (_) { /* ignore */ }
+        try { await state.sb.auth.signOut(); } catch (_) { /* บัญชีถูกลบแล้ว */ }
+        toast('ลบบัญชีเรียบร้อยแล้ว ขอบคุณที่ใช้ TripBuddy');
+        setTimeout(() => location.replace(location.pathname), 1200);
+      };
+    }
   });
 
   ['openItineraryModal', 'openCategoryManager'].forEach(guard);
