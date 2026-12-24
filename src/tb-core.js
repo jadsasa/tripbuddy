@@ -1380,7 +1380,7 @@
   const MORE_TABS = ['split', 'members', 'history'];
   function openMoreSheet() {
     const items = [
-      ['split', 'split', 'คำนวณหารเงิน'], ['members', 'users', 'สมาชิกในทริป'], ['history', 'history', 'ประวัติการทำรายการ']
+      ['split', 'split', 'ใครต้องโอนใคร'], ['members', 'users', 'สมาชิกในทริป'], ['history', 'history', 'ประวัติการทำรายการ']
     ];
     const trip = currentTrip();
     const splitOff = !!trip && trip.split_enabled === false;
@@ -1480,7 +1480,7 @@
 
         <div class="card glass">
           <div class="section-header">
-            <div class="section-title">${window.iconHtml('wallet')} ใครต้องโอนให้ใคร (อัตโนมัติ)</div>
+            <div class="section-title">${window.iconHtml('wallet')} ใครต้องโอนใคร (อัตโนมัติ)</div>
           </div>
           ${transfers.length === 0 ? `
             <div class="empty-state">
@@ -2156,7 +2156,7 @@
     net.forEach(n => lines.push(`- ${n.member.name}: ${fmtMoney(n.paid)} / ${fmtMoney(n.owed)} / ${n.balance >= 0 ? '+' : ''}${fmtMoney(n.balance)}`));
     lines.push('');
     if (transfers.length) {
-      lines.push('ใครต้องโอนให้ใคร');
+      lines.push('ใครต้องโอนใคร');
       transfers.forEach(t => lines.push(`- ${t.from.name} -> ${t.to.name}: ${fmtMoney(t.amount)}`));
     } else {
       lines.push('เคลียร์ยอดครบแล้ว ไม่มีรายการค้างโอน');
@@ -2197,7 +2197,7 @@ td.n,th.n{text-align:right}.muted{color:var(--text-muted)}.pos{color:var(--ok-te
 <table><tr><th>สมาชิก</th><th class="n">จ่ายไป</th><th class="n">ต้องรับผิดชอบ</th><th class="n">คงเหลือ</th></tr>
 ${net.map(n => `<tr><td>${esc(n.member.name)}</td><td class="n">${esc(fmtMoney(n.paid))}</td><td class="n">${esc(fmtMoney(n.owed))}</td><td class="n ${n.balance >= 0 ? 'pos' : 'neg'}">${n.balance >= 0 ? '+' : ''}${esc(fmtMoney(n.balance))}</td></tr>`).join('')}
 </table>
-<h2>ใครต้องโอนให้ใคร</h2>
+<h2>ใครต้องโอนใคร</h2>
 ${transfers.length ? `<table><tr><th>จาก</th><th>ถึง</th><th class="n">จำนวน</th></tr>${transfers.map(t => `<tr><td>${esc(t.from.name)}</td><td>${esc(t.to.name)}</td><td class="n">${esc(fmtMoney(t.amount))}</td></tr>`).join('')}</table>` : '<div class="muted">เคลียร์ยอดครบแล้ว</div>'}
 <h2>รายการค่าใช้จ่าย</h2>
 <table><tr><th>วันที่</th><th>รายการ</th><th>หมวด</th><th>จ่ายโดย</th><th class="n">จำนวน (${esc(trip.base_currency)})</th></tr>

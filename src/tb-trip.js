@@ -788,7 +788,7 @@
     const next = trip.split_enabled === false;
     const msg = next
       ? 'เปิดระบบหารเงินในทริปนี้?\n\nบิลที่บันทึกตอนปิดระบบจะยังนับเป็น "จ่ายเอง ไม่หาร" เหมือนเดิม'
-      : 'ปิดระบบหารเงินในทริปนี้?\n\nรายจ่ายจะเป็นแค่บันทึก ไม่คำนวณว่าใครต้องโอนให้ใคร (เปิดกลับได้ทุกเมื่อ)';
+      : 'ปิดระบบหารเงินในทริปนี้?\n\nรายจ่ายจะเป็นแค่บันทึก ไม่คำนวณว่าใครต้องโอนใคร (เปิดกลับได้ทุกเมื่อ)';
     if (!confirm(msg)) return;
     const { data, error } = await state.sb.from('trip_trips').update({ split_enabled: next }).eq('id', trip.id).select('id');
     if (error || !data?.length) return toast('บันทึกไม่สำเร็จ: ' + authErrorText(error || 'row-level security'));
@@ -810,7 +810,7 @@
     box.className = 'field form-full';
     box.innerHTML = `<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-weight:500;">
       <input type="checkbox" id="trip-split-on" ${t && t.split_enabled === false ? '' : 'checked'} style="margin-top:4px;" />
-      <span><strong>ใช้ระบบหารเงินในทริปนี้</strong><br><span class="hint">ถ้าปิด รายจ่ายจะเป็นแค่บันทึก ไม่คำนวณว่าใครต้องโอนให้ใคร</span></span></label>`;
+      <span><strong>ใช้ระบบหารเงินในทริปนี้</strong><br><span class="hint">ถ้าปิด รายจ่ายจะเป็นแค่บันทึก ไม่คำนวณว่าใครต้องโอนใคร</span></span></label>`;
     const submitRow = form.querySelector('button[type="submit"]')?.closest('.form-full');
     form.insertBefore(box, submitRow || null);
     const orig = form.onsubmit;
@@ -897,7 +897,7 @@
       const list = $('#sp-list');
       if (mode === 'host') {
         list.innerHTML = '';
-        $('#sp-foot').innerHTML = `<div class="sp-note">🎁 <strong>${esc(payerName())}</strong> เป็นเจ้าภาพบิลนี้ บันทึกไว้ดูย้อนหลัง แต่ไม่นำไปคิดว่าใครต้องโอนให้ใคร</div>`;
+        $('#sp-foot').innerHTML = `<div class="sp-note">🎁 <strong>${esc(payerName())}</strong> เป็นเจ้าภาพบิลนี้ บันทึกไว้ดูย้อนหลัง แต่ไม่นำไปคิดว่าใครต้องโอนใคร</div>`;
         return;
       }
       list.innerHTML = people.map(m => `
