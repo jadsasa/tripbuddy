@@ -166,6 +166,7 @@
       menuItem('📤 ส่งออก / พิมพ์สรุป', 'window.TripApp.openExport()'),
       menuItem('🕘 ประวัติการทำรายการ', "window.TripApp.setTab('history')"),
       owner ? menuItem(splitOn ? 'ปิดระบบหารเงินในทริปนี้' : 'เปิดระบบหารเงินในทริปนี้', 'window.TripApp.toggleSplitMode()') : '',
+      owner && !splitOn ? menuItem('🔒 ใครเห็นยอดบิล', 'window.TripApp.openBillVisibility()') : '',
       owner ? menuItem(trip.status === 'archived' ? 'กู้คืนทริป' : 'เก็บเข้าประวัติทริป', `window.TripApp.toggleArchive('${trip.id}')`) : ''
     ].join('');
 
@@ -1024,7 +1025,7 @@
           </select>
           <span style="margin-left:auto;font-size:.86rem;color:var(--text-secondary);">${filtered.length} รายการ • ${on ? 'รวม' : 'ยอดที่ฉันบันทึก'} <strong>${fmtMoney(total)}</strong></span>
         </div>
-        ${on ? '' : '<div class="amt-note">🔒 ทริปนี้ปิดระบบหารเงิน ยอดเงินและรูปบิลเห็นเฉพาะคนที่บันทึกบิลนั้น</div>'}
+        ${on ? '' : `<div class="amt-note">${window.tbBillVisNote ? window.tbBillVisNote() : ''}</div>`}
         ${filtered.length === 0 ? `<div class="empty-state">${window.iconHtml('camera')}<p>ยังไม่มีรายจ่าย</p></div>` : `<div class="item-list">
           ${filtered.map(exp => {
             const cat = state.categories.find(c => c.id === exp.category_id) || { name: 'อื่นๆ', icon: 'other', color: '#94a3b8' };
@@ -1107,6 +1108,11 @@
     .ck-card { margin-top:16px; }
     .amt-hidden { font-size:.78rem; color: var(--text-muted); white-space:nowrap; }
     .amt-note { font-size:.8rem; color: var(--text-muted); margin:-6px 0 12px; }
+    .link-btn { border:none; background:none; color: var(--accent-text); font-family:inherit; font-size:inherit; font-weight:700; cursor:pointer; padding:0 2px; text-decoration:underline; }
+    .bv-opt { display:flex; gap:10px; align-items:flex-start; padding:10px 0; cursor:pointer; }
+    .bv-opt input { margin-top:4px; }
+    .bv-people { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 8px 28px; }
+    .bv-person { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; background: rgba(var(--accent-rgb),.07); font-size:.86rem; cursor:pointer; }
     .ck-compact { display:flex; align-items:center; gap:12px; width:100%; text-align:left; font-family:inherit; color:inherit; cursor:pointer; border:none; }
     .ck-c-ic { font-size:1.6rem; flex-shrink:0; }
     .ck-c-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
@@ -1546,6 +1552,43 @@
       <button type="button" class="ck-sug-head" onclick="window.TripApp.ckSugToggle()">${open ? '▾' : '▸'} 📋 รายการแนะนำ <span class="hint">แตะเพื่อเพิ่มลงรายการ</span></button>
       ${open ? `<div class="ck-sug-body">${groups}</div>` : ''}</div>`;
   }
+
+  function billVisNote() {
+    const t = currentTrip() || {};
+    const owner = isTripOwner(t);
+    const n = Array.isArray(t.bill_viewers) ? t.bill_viewers.length : 0;
+    const who = t.bill_visibility === 'all' ? 'ทุกคนในทริปเห็นยอดและรูปบิลทั้งหมด'
+      : `ยอดและรูปบิลเห็นเฉพาะคนที่บันทึก + หัวหน้าทริป${n ? ` + อีก ${n} คนที่หัวหน้าทริปเลือก` : ''}`;
+    return `🔒 ปิดระบบหารเงิน: ${who}${owner ? ` <button type="button" class="link-btn" onclick="window.TripApp.openBillVisibility()">ตั้งค่า</button>` : ''}`;
+  }
+  window.tbBillVisNote = billVisNote;
+  window.TripApp && (window.TripApp.openBillVisibility = function () {
+    const t = currentTrip(); if (!t) return;
+    if (!isTripOwner(t)) return toast('เฉพาะหัวหน้าทริปตั้งค่านี้ได้');
+    const vis = t.bill_visibility === 'all' ? 'all' : 'recorder';
+    const sel = new Set(Array.isArray(t.bill_viewers) ? t.bill_viewers : []);
+    const ppl = (state.members || []).filter(m => m.user_id && m.user_id !== state.user?.id && state.access?.[m.user_id] !== 'owner');
+    openModal('🔒 ใครเห็นยอดบิล', `
+      <p class="hint" style="margin:0 0 12px;">ใช้ตอนปิดระบบหารเงิน หัวหน้าทริปเห็นทุกบิลเสมอ และทุกคนเห็นยอดของบิลที่ตัวเองบันทึก</p>
+      <label class="bv-opt"><input type="radio" name="bv" value="recorder" ${vis === 'recorder' ? 'checked' : ''}/> <span><b>เฉพาะคนบันทึก + หัวหน้าทริป</b><br><span class="hint">เลือกเพิ่มได้ว่าให้ใครเห็นทุกบิลด้วย</span></span></label>
+      <div class="bv-people" id="bv-people">${ppl.length ? ppl.map(m => `<label class="bv-person"><input type="checkbox" value="${esc(m.user_id)}" ${sel.has(m.user_id) ? 'checked' : ''}/> ${esc(m.name)}</label>`).join('') : '<div class="hint">ยังไม่มีสมาชิกคนอื่นที่มีบัญชี</div>'}</div>
+      <label class="bv-opt"><input type="radio" name="bv" value="all" ${vis === 'all' ? 'checked' : ''}/> <span><b>ทุกคนในทริป</b><br><span class="hint">ทุกคนเห็นยอดและรูปบิลทั้งหมด</span></span></label>
+      <div class="quota-actions"><button type="button" class="btn btn-glass" onclick="window.TripApp.closeModal()">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" id="bv-save">บันทึก</button></div>`);
+    const sync = () => { const r = document.querySelector('input[name=bv]:checked')?.value; const box = $('#bv-people'); if (box) box.style.opacity = r === 'all' ? '.4' : '1'; box && box.querySelectorAll('input').forEach(i => { i.disabled = r === 'all'; }); };
+    document.querySelectorAll('input[name=bv]').forEach(i => i.onchange = sync); sync();
+    $('#bv-save').onclick = async () => {
+      const v = document.querySelector('input[name=bv]:checked')?.value === 'all' ? 'all' : 'recorder';
+      const viewers = v === 'all' ? [] : [...document.querySelectorAll('#bv-people input:checked')].map(i => i.value);
+      $('#bv-save').disabled = true;
+      const { error } = await state.sb.from('trip_trips').update({ bill_visibility: v, bill_viewers: viewers }).eq('id', t.id);
+      if (error) { $('#bv-save').disabled = false; return toast('บันทึกไม่สำเร็จ: ' + authErrorText(error)); }
+      t.bill_visibility = v; t.bill_viewers = viewers;
+      const names = viewers.map(id => (ppl.find(m => m.user_id === id) || {}).name).filter(Boolean);
+      await writeLog('update', 'trip', v === 'all' ? 'ตั้งค่า: ทุกคนเห็นยอดบิล' : `ตั้งค่า: ยอดบิลเห็นเฉพาะคนบันทึก + หัวหน้าทริป${names.length ? ' + ' + names.join(', ') : ''}`);
+      closeModal(); renderAll(); toast('บันทึกการตั้งค่าแล้ว');
+    };
+  });
 
   function ckKey(t) { return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
 

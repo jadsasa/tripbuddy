@@ -813,6 +813,23 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     const ex = d.getElementById('tab-content');
     return { hidden: ex.querySelectorAll('.amt-hidden').length, both: /500/.test(ex.textContent) && /1,200/.test(ex.textContent) };
   });
+  await scenario('H3 leader sees all + settings', (() => { const c = offCfg(false); c.tables.trip_trips = [{ ...trip, split_enabled: false, created_by: 'U1' }]; c.tables.trip_memberships = [{ trip_id: 'T1', user_id: 'U1', role: 'owner' }]; return c; })(), async (w, calls) => {
+    const d = w.document; await sleep(1000); w.TripApp.closeModal(); w.TripApp.setTab('expenses'); await sleep(40);
+    const ex = d.getElementById('tab-content');
+    const r = { hidden: ex.querySelectorAll('.amt-hidden').length, both: /1,200/.test(ex.textContent), thumbs: ex.querySelectorAll('.bill-thumb').length, note: ex.querySelector('.amt-note')?.textContent.trim().slice(0, 60) };
+    w.TripApp.openBillVisibility(); await sleep(30);
+    r.people = [...d.querySelectorAll('#bv-people input')].map(i => i.value);
+    const cb = d.querySelector('#bv-people input'); if (cb) cb.checked = true;
+    d.querySelector('#bv-save').click(); await sleep(60);
+    r.upd = calls.ops.filter(o => o.table === 'trip_trips' && o.op === 'update').map(o => o.payload);
+    return r;
+  });
+  await scenario('H4 viewer chosen by leader sees all', (() => { const c = offCfg(false); c.tables.trip_trips = [{ ...trip, split_enabled: false, bill_viewers: ['U1'] }]; return c; })(), async (w) => {
+    const d = w.document; await sleep(1000); w.TripApp.closeModal(); w.TripApp.setTab('expenses'); await sleep(40);
+    const ex = d.getElementById('tab-content');
+    return { hidden: ex.querySelectorAll('.amt-hidden').length, both: /1,200/.test(ex.textContent), note: ex.querySelector('.amt-note')?.textContent.trim().slice(0, 70) };
+  });
+
   await scenario('F1 fab context', base('member'), async (w) => {
     const d = w.document; await sleep(1000); w.TripApp.closeModal(); const fab = d.querySelector('.tb-fab'); const r = {};
     for (const t of ['overview', 'itinerary', 'expenses', 'stays', 'members']) { w.TripApp.setTab(t); await sleep(30); r[t] = fab.title; }

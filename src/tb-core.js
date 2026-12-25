@@ -95,7 +95,18 @@
   }
   // ปิดระบบหารเงิน: ยอดของบิลเห็นเฉพาะคนที่บันทึก (ซ่อนที่หน้าจอ/ส่งออก)
   function tbSplitOff(trip = currentTrip()) { return !!trip && trip.split_enabled === false; }
-  function tbAmountHidden(e) { return tbSplitOff() && !(state.user && e && e.created_by === state.user.id); }
+  // หัวหน้าทริปเห็นทุกบิล และตั้งได้ว่าใครเห็นบ้าง (trip.bill_visibility / trip.bill_viewers)
+  function tbCanSeeAllBills(trip = currentTrip()) {
+    if (!trip || !tbSplitOff(trip)) return true;
+    if (isTripOwner(trip)) return true;
+    if (trip.bill_visibility === 'all') return true;
+    return !!state.user && Array.isArray(trip.bill_viewers) && trip.bill_viewers.includes(state.user.id);
+  }
+  function tbAmountHidden(e) {
+    if (!tbSplitOff() || tbCanSeeAllBills()) return false;
+    return !(state.user && e && e.created_by === state.user.id);
+  }
+  window.tbCanSeeAllBills = tbCanSeeAllBills;
   function tbLogText(l) {
     const t = String((l && l.summary) || '');
     if (!tbSplitOff() || !l || l.entity_type !== 'expense') return t;
