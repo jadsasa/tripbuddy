@@ -266,7 +266,7 @@
 
   // ---------- ชวนเพื่อนใช้ TripBuddy (ทุกคนกดได้) ----------
   const APP_URL = location.origin + '/';
-  const shareText = 'มาวางแผนทริปและหารค่าใช้จ่ายด้วยกันใน TripBuddy 🧳 สมัครฟรี ใช้ได้ทั้งมือถือและคอม';
+  const shareText = 'มาวางแผนทริปด้วยกันใน TripBuddy 🧳 สมัครฟรี ใช้ได้ทั้งมือถือและคอม';
   let qrLibPromise = null;
   function loadQrLib() {
     if (window.qrcode) return Promise.resolve(window.qrcode);

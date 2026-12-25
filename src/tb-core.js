@@ -570,7 +570,7 @@
       <div class="card glass empty-state auth-card" style="max-width:560px;margin:40px auto;">
         ${window.iconHtml('plane')}
         <h2 style="margin:8px 0 4px;">TripBuddy</h2>
-        <p style="margin-bottom:14px;">วางแผนทริปและหารค่าใช้จ่ายกับเพื่อนแบบเรียลไทม์</p>
+        <p style="margin-bottom:14px;">วางแผนทริปกับเพื่อน ตารางเที่ยว ที่พัก และเก็บบิลไว้ในที่เดียว</p>
         ${inviteHtml}
         ${tabs}
         ${body}
