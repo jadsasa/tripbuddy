@@ -36,7 +36,9 @@
     realtimeChannel: null,
     expenseFilterCat: 'all',
     expenseSearch: '',
-    logFilterType: 'all'
+    logFilterType: 'all',
+    logShow: 20,
+    logsMore: false
   };
 
   // ---------- Helpers ----------
@@ -1013,7 +1015,7 @@
     state.profile = null;
     state.loadedUserId = null;
     state.trips = [];
-    state.members = []; state.categories = []; state.itinerary = []; state.expenses = []; state.settlements = []; state.logs = [];
+    state.members = []; state.categories = []; state.itinerary = []; state.expenses = []; state.settlements = []; state.logs = []; state.logShow = 20; state.logsMore = false;
     state.currentTripId = null;
     localStorage.removeItem('tripbuddy_trip_id');
     closeModal();
@@ -1272,6 +1274,7 @@
     state.expenses = eRes.data || [];
     state.settlements = sRes.data || [];
     state.logs = lRes.data || [];
+    state.logsMore = state.logs.length >= 100;
     state.myRole = roleRes?.data?.role || null;
 
     renderAll();
@@ -1583,7 +1586,7 @@
         </div>
         ${filtered.length === 0 ? `<div class="empty-state">ยังไม่มีประวัติการทำรายการ</div>` : `
           <div class="item-list">
-            ${filtered.map(l => `
+            ${filtered.slice(0, state.logShow).map(l => `
               <div class="list-row">
                 <div class="row-left">
                   <span class="tag">${esc(l.action)}</span>
@@ -1595,6 +1598,7 @@
               </div>
             `).join('')}
           </div>
+          ${(filtered.length > state.logShow || state.logsMore) ? `<div style="text-align:center;margin-top:14px;"><button class="btn btn-ghost" id="btn-log-more" onclick="window.TripApp.moreLogs()">ดูเพิ่ม${filtered.length > state.logShow ? ` (${Math.min(20, filtered.length - state.logShow)} รายการ)` : ''}</button></div>` : ''}
         `}
       </div>
     `;
@@ -2284,6 +2288,20 @@ ${rows.map(e => `<tr><td>${esc(fmtDate(e.expense_date))}</td><td>${esc(e.title)}
     },
     setLogFilter(v) {
       state.logFilterType = v;
+      state.logShow = 20;
+      renderHistory($('#tab-content'));
+    },
+    async moreLogs() {
+      const f = l => state.logFilterType === 'all' || l.entity_type === state.logFilterType;
+      if (state.logs.filter(f).length <= state.logShow && state.logsMore && state.sb && state.currentTripId) {
+        const btn = document.getElementById('btn-log-more'); if (btn) { btn.disabled = true; btn.textContent = 'กำลังโหลด...'; }
+        const last = state.logs[state.logs.length - 1];
+        const { data, error } = await state.sb.from('trip_logs').select('*').eq('trip_id', state.currentTripId)
+          .lt('created_at', last.created_at).order('created_at', { ascending: false }).limit(100);
+        if (!error) { const seen = new Set(state.logs.map(x => x.id)); (data || []).forEach(x => { if (!seen.has(x.id)) state.logs.push(x); }); state.logsMore = (data || []).length >= 100; }
+        else toast('โหลดประวัติไม่สำเร็จ', 'error');
+      }
+      state.logShow += 20;
       renderHistory($('#tab-content'));
     },
     async viewImage(url, title) {

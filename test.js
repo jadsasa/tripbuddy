@@ -845,4 +845,14 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     const d = w.document;
     return { warn: d.querySelector('.del-warn')?.textContent.includes('ทริปน่าน'), noGo: !d.querySelector('#del-go') };
   });
+  await scenario('LG1 history 20 + more', (() => { const b = base('member'); const logs = Array.from({ length: 45 }, (_, i) => ({ id: 'LG' + i, trip_id: 'T1', action: 'update', entity_type: i % 3 ? 'trip' : 'expense', summary: 'ทดสอบ ' + i, actor_name: 'B', created_at: new Date(Date.UTC(2026, 11, 25, 12, 0, 0) - i * 60000).toISOString() })); return { ...b, tables: { ...b.tables, trip_logs: logs } }; })(), async (w) => {
+    const d = w.document; await sleep(1000); w.TripApp.closeModal(); w.TripApp.setTab('history'); await sleep(40);
+    const rows = () => d.querySelectorAll('#tab-content .list-row').length;
+    const btn = () => d.getElementById('btn-log-more');
+    const r = { a: rows(), btnA: btn()?.textContent.trim() };
+    await w.TripApp.moreLogs(); await sleep(20); r.b = rows(); r.btnB = btn()?.textContent.trim();
+    await w.TripApp.moreLogs(); await sleep(20); r.c = rows(); r.btnC = !!btn();
+    w.TripApp.setLogFilter('expense'); await sleep(20); r.f = rows(); r.btnF = !!btn();
+    return r;
+  });
 })();
