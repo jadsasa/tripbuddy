@@ -19,7 +19,21 @@
     const willOpen = !menu.classList.contains('open');
     closeMenus(menu);
     menu.classList.toggle('open', willOpen);
+    if (willOpen) fitMenu(menu);
   }
+  // กันเมนูล้นขอบจอ (เช่นปุ่ม ⋯ อยู่ชิดซ้ายบนมือถือ)
+  function fitMenu(menu) {
+    menu.style.left = ''; menu.style.right = ''; menu.style.maxWidth = '';
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    menu.style.maxWidth = (vw - 16) + 'px';
+    const r = menu.getBoundingClientRect();
+    if (r.left < 8) { menu.style.right = 'auto'; menu.style.left = '0'; }
+    const r2 = menu.getBoundingClientRect();
+    if (r2.right > vw - 8) { menu.style.left = 'auto'; menu.style.right = '0'; }
+    const r3 = menu.getBoundingClientRect();
+    if (r3.left < 8) { const host = menu.offsetParent ? menu.offsetParent.getBoundingClientRect() : { left: 0 }; menu.style.right = 'auto'; menu.style.left = (8 - host.left) + 'px'; }
+  }
+  window.tbFitMenu = fitMenu;
 
   // ---------- จัดโครงแถบด้านบนใหม่ ----------
   function layoutTopbar() {
@@ -200,7 +214,7 @@
 
       <div class="grid-kpi ov-kpi">
         ${splitOn ? `<div class="card glass kpi-card"><div class="kpi-icon">${window.iconHtml('wallet')}</div><div><div class="kpi-label">ใช้จ่ายรวม</div><div class="kpi-value">${fmtMoney(totalExpense)}</div></div></div>`
-          : `<div class="card glass kpi-card" style="cursor:pointer;" onclick="window.TripApp.openChecklist()"><div class="kpi-icon" style="font-size:1.3rem;">🎒</div><div><div class="kpi-label">เตรียมของ</div><div class="kpi-value">${(state.checklist || []).filter(x => x.done).length}/${(state.checklist || []).length}</div></div></div>`}
+          : `<div class="card glass kpi-card" style="cursor:pointer;" onclick="window.TripApp.setTab('stays')"><div class="kpi-icon" style="font-size:1.3rem;">🛏️</div><div><div class="kpi-label">ที่พัก</div><div class="kpi-value">${(state.stays || []).filter(x => x.status !== 'option').length}</div></div></div>`}
         <div class="card glass kpi-card" style="cursor:pointer;" onclick="window.TripApp.setTab('itinerary')"><div class="kpi-icon">${window.iconHtml('calendar')}</div><div><div class="kpi-label">กิจกรรม</div><div class="kpi-value">${plans.length}</div></div></div>
         <div class="card glass kpi-card" style="cursor:pointer;" onclick="window.TripApp.showIdeas()"><div class="kpi-icon" style="font-size:1.3rem;">💡</div><div><div class="kpi-label">ไอเดียรอจัด</div><div class="kpi-value">${ideas}</div></div></div>
         <div class="card glass kpi-card" style="cursor:pointer;" onclick="window.TripApp.setTab('expenses')"><div class="kpi-icon">${window.iconHtml('camera')}</div><div><div class="kpi-label">บิล</div><div class="kpi-value">${state.expenses.length}</div></div></div>
@@ -713,6 +727,7 @@
       const open = !m.classList.contains('open');
       $$('.tb-menu.open').forEach(x => x.classList.remove('open'));
       m.classList.toggle('open', open);
+      if (open && window.tbFitMenu) window.tbFitMenu(m);
     },
     async toggleDone(id) {
       const i = state.itinerary.find(x => x.id === id);

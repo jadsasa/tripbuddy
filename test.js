@@ -799,7 +799,7 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
   await scenario('H1 split off: hide others amounts', offCfg(false), async (w, calls) => {
     const d = w.document; await sleep(1000); w.TripApp.closeModal(); w.TripApp.setTab('overview'); await sleep(40);
     const ov = d.getElementById('tab-content').textContent;
-    const r = { ovNoTotal: !/ใช้จ่ายรวม/.test(ov), ovNoCat: !/ตามหมวดหมู่/.test(ov), ovPack: /เตรียมของ/.test(ov), ovNoBillBtn: !d.querySelector('.ov-hero [onclick*="openExpenseModal"]'), feedNoAmt: !/1,200/.test(ov) };
+    const r = { ovNoTotal: !/ใช้จ่ายรวม/.test(ov), ovNoCat: !/ตามหมวดหมู่/.test(ov), ovStays: /ที่พัก/.test(ov), ovNoBillBtn: !d.querySelector('.ov-hero [onclick*="openExpenseModal"]'), feedNoAmt: !/1,200/.test(ov) };
     w.TripApp.setTab('expenses'); await sleep(40);
     const ex = d.getElementById('tab-content');
     r.hiddenRows = ex.querySelectorAll('.amt-hidden').length; r.mineShown = /500/.test(ex.textContent); r.otherNotShown = !/1,200/.test(ex.textContent);
