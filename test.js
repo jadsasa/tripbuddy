@@ -792,6 +792,36 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     return r;
   });
 
+  const offCfg = (split) => { const b = base('member'); return { ...b, tables: { ...b.tables, trip_trips: [{ ...trip, split_enabled: split }],
+    trip_expenses: [{ id: 'E1', trip_id: 'T1', title: 'ข้าวเย็น', amount: 500, amount_base: 500, currency: 'THB', exchange_rate: 1, paid_by: 'M1', created_by: 'U1', expense_date: '2026-12-27', bill_image_url: 'trip-assets/T1/a.jpg' },
+                    { id: 'E2', trip_id: 'T1', title: 'ค่าน้ำมัน', amount: 1200, amount_base: 1200, currency: 'THB', exchange_rate: 1, paid_by: 'M2', created_by: 'U2', expense_date: '2026-12-27', bill_image_url: 'trip-assets/T1/b.jpg' }],
+    trip_logs: [{ id: 'L1', trip_id: 'T1', action: 'create', entity_type: 'expense', summary: 'บันทึกรายจ่าย "ค่าน้ำมัน" (1,200 ฿)', actor_name: 'B', created_at: '2026-12-27T10:00:00Z' }] } }; };
+  await scenario('H1 split off: hide others amounts', offCfg(false), async (w, calls) => {
+    const d = w.document; await sleep(1000); w.TripApp.closeModal(); w.TripApp.setTab('overview'); await sleep(40);
+    const ov = d.getElementById('tab-content').textContent;
+    const r = { ovNoTotal: !/ใช้จ่ายรวม/.test(ov), ovNoCat: !/ตามหมวดหมู่/.test(ov), ovPack: /เตรียมของ/.test(ov), ovNoBillBtn: !d.querySelector('.ov-hero [onclick*="openExpenseModal"]'), feedNoAmt: !/1,200/.test(ov) };
+    w.TripApp.setTab('expenses'); await sleep(40);
+    const ex = d.getElementById('tab-content');
+    r.hiddenRows = ex.querySelectorAll('.amt-hidden').length; r.mineShown = /500/.test(ex.textContent); r.otherNotShown = !/1,200/.test(ex.textContent);
+    r.thumbs = ex.querySelectorAll('.bill-thumb').length; r.total = (ex.textContent.match(/ยอดที่ฉันบันทึก\s*[\d,]+/) || [''])[0];
+    await w.TripApp.openExpenseModal('E2'); await sleep(20); r.noModal = !d.querySelector('#expense-form');
+    r.summary = w.eval('buildSummaryText()').includes('฿') ? 'HAS_MONEY' : 'ok';
+    return r;
+  });
+  await scenario('H2 split on: unchanged', offCfg(true), async (w) => {
+    const d = w.document; await sleep(1000); w.TripApp.closeModal(); w.TripApp.setTab('expenses'); await sleep(40);
+    const ex = d.getElementById('tab-content');
+    return { hidden: ex.querySelectorAll('.amt-hidden').length, both: /500/.test(ex.textContent) && /1,200/.test(ex.textContent) };
+  });
+  await scenario('F1 fab context', base('member'), async (w) => {
+    const d = w.document; await sleep(1000); w.TripApp.closeModal(); const fab = d.querySelector('.tb-fab'); const r = {};
+    for (const t of ['overview', 'itinerary', 'expenses', 'stays', 'members']) { w.TripApp.setTab(t); await sleep(30); r[t] = fab.title; }
+    w.TripApp.setTab('overview'); await sleep(20); fab.click(); await sleep(30);
+    r.chooser = [...d.querySelectorAll('#modal-body [data-add]')].map(b => b.textContent.trim().slice(0, 12));
+    d.querySelector('#modal-body [data-add="2"]').click(); await sleep(80); r.openedCk = !!d.querySelector('#ck-full');
+    return r;
+  });
+
   await scenario('D2 delete blocked (owner shared)', { ...base('owner'), rpc: { ...base('owner').rpc,
       my_account_deletion_preview: { data: { last_admin: false, owner_shared: [{ id: 'T1', name: 'ทริปน่าน' }], owner_solo: [], member_of: [] }, error: null } } }, async (w) => {
     await w.TripApp.openDeleteAccount(); await sleep(20);

@@ -188,7 +188,6 @@
           </div>
         </div>
         <div class="ov-hero-actions">
-          <button class="btn btn-pink btn-sm" onclick="window.TripApp.openExpenseModal()">+ รายจ่าย / บิล</button>
           <button class="btn btn-primary btn-sm" onclick="window.TripApp.openItineraryModal()">+ กิจกรรม</button>
           <div class="tb-dd">
             <button type="button" class="btn btn-glass btn-sm ov-more-btn" data-menu-toggle onclick="window.TripApp.toggleOverviewMenu()" title="ตัวเลือกเพิ่มเติม">${ICON_DOTS}</button>
@@ -199,7 +198,8 @@
       </div>
 
       <div class="grid-kpi ov-kpi">
-        <div class="card glass kpi-card"><div class="kpi-icon">${window.iconHtml('wallet')}</div><div><div class="kpi-label">ใช้จ่ายรวม</div><div class="kpi-value">${fmtMoney(totalExpense)}</div></div></div>
+        ${splitOn ? `<div class="card glass kpi-card"><div class="kpi-icon">${window.iconHtml('wallet')}</div><div><div class="kpi-label">ใช้จ่ายรวม</div><div class="kpi-value">${fmtMoney(totalExpense)}</div></div></div>`
+          : `<div class="card glass kpi-card" style="cursor:pointer;" onclick="window.TripApp.openChecklist()"><div class="kpi-icon" style="font-size:1.3rem;">🎒</div><div><div class="kpi-label">เตรียมของ</div><div class="kpi-value">${(state.checklist || []).filter(x => x.done).length}/${(state.checklist || []).length}</div></div></div>`}
         <div class="card glass kpi-card" style="cursor:pointer;" onclick="window.TripApp.setTab('itinerary')"><div class="kpi-icon">${window.iconHtml('calendar')}</div><div><div class="kpi-label">กิจกรรม</div><div class="kpi-value">${plans.length}</div></div></div>
         <div class="card glass kpi-card" style="cursor:pointer;" onclick="window.TripApp.showIdeas()"><div class="kpi-icon" style="font-size:1.3rem;">💡</div><div><div class="kpi-label">ไอเดียรอจัด</div><div class="kpi-value">${ideas}</div></div></div>
         <div class="card glass kpi-card" style="cursor:pointer;" onclick="window.TripApp.setTab('expenses')"><div class="kpi-icon">${window.iconHtml('camera')}</div><div><div class="kpi-label">บิล</div><div class="kpi-value">${state.expenses.length}</div></div></div>
@@ -221,12 +221,12 @@
               </div>`).join('')}</div>`}
         </div>` : ''}
 
-        <div class="card glass">
+        ${splitOn ? `<div class="card glass">
           <div class="section-header">
             <div class="section-title">${window.iconHtml('wallet')} ตามหมวดหมู่</div>
             <button class="btn btn-glass btn-sm" onclick="window.TripApp.setTab('expenses')">ดูรายจ่าย</button>
           </div>
-          ${catRows.length === 0 ? `<div class="ov-empty">ยังไม่มีรายจ่าย กด "+ รายจ่าย / บิล" เพื่อเริ่มบันทึก</div>` : catRows.map(r => `
+          ${catRows.length === 0 ? `<div class="ov-empty">ยังไม่มีรายจ่าย ไปที่เมนูรายจ่ายเพื่อเริ่มบันทึก</div>` : catRows.map(r => `
             <div class="bar-row">
               <div class="bar-label-line">
                 <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:20px;height:20px;display:inline-flex;">${window.iconHtml(r.cat.icon)}</span>${esc(r.cat.name)}</span>
@@ -234,7 +234,7 @@
               </div>
               <div class="bar-track"><div class="bar-fill" style="width:${r.pct}%;background:${esc(r.cat.color || '#6366f1')};"></div></div>
             </div>`).join('')}
-        </div>
+        </div>` : ''}
       </div>
 
       <div class="card glass">
@@ -247,7 +247,7 @@
           : `<div class="ov-feed">${state.logs.slice(0, 5).map(l => `
             <div class="ov-feed-row">
               <span class="ov-feed-dot"></span>
-              <span class="ov-feed-text">${esc(l.summary)}</span>
+              <span class="ov-feed-text">${esc(window.tbLogText ? window.tbLogText(l) : l.summary)}</span>
               <span class="ov-feed-meta">${esc(l.actor_name)} • ${fmtDateTime(l.created_at)}</span>
             </div>`).join('')}</div>`}
       </div>
@@ -1005,7 +1005,7 @@
       const okQ = !q || e.title.toLowerCase().includes(q) || (e.notes || '').toLowerCase().includes(q);
       return okCat && okQ;
     });
-    const total = filtered.reduce((s, e) => s + Number(e.amount_base || 0), 0);
+    const total = filtered.reduce((s, e) => s + (window.tbAmountHidden(e) ? 0 : Number(e.amount_base || 0)), 0);
     const canWrite = !viewer();
     container.innerHTML = `
       <div class="card glass">
@@ -1022,11 +1022,13 @@
             <option value="all" ${state.expenseFilterCat === 'all' ? 'selected' : ''}>ทุกหมวดหมู่</option>
             ${state.categories.map(c => `<option value="${c.id}" ${state.expenseFilterCat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
           </select>
-          <span style="margin-left:auto;font-size:.86rem;color:var(--text-secondary);">${filtered.length} รายการ • รวม <strong>${fmtMoney(total)}</strong></span>
+          <span style="margin-left:auto;font-size:.86rem;color:var(--text-secondary);">${filtered.length} รายการ • ${on ? 'รวม' : 'ยอดที่ฉันบันทึก'} <strong>${fmtMoney(total)}</strong></span>
         </div>
+        ${on ? '' : '<div class="amt-note">🔒 ทริปนี้ปิดระบบหารเงิน ยอดเงินและรูปบิลเห็นเฉพาะคนที่บันทึกบิลนั้น</div>'}
         ${filtered.length === 0 ? `<div class="empty-state">${window.iconHtml('camera')}<p>ยังไม่มีรายจ่าย</p></div>` : `<div class="item-list">
           ${filtered.map(exp => {
             const cat = state.categories.find(c => c.id === exp.category_id) || { name: 'อื่นๆ', icon: 'other', color: '#94a3b8' };
+            const hid = window.tbAmountHidden(exp);
             const payer = state.members.find(m => m.id === exp.paid_by);
             const splitCount = exp.split_type === 'custom'
               ? Object.keys(exp.split_amounts || {}).length
@@ -1047,12 +1049,12 @@
                   </div>
                 </div>
                 <div class="row-right">
-                  ${exp.bill_image_url ? `<img class="bill-thumb" ${imgSrcAttr(exp.bill_image_url)} alt="รูปบิล" onclick="window.TripApp.viewImage('${esc(exp.bill_image_url)}', '${esc(exp.title)}')" title="กดดูรูปบิล" />` : ''}
+                  ${exp.bill_image_url && !hid ? `<img class="bill-thumb" ${imgSrcAttr(exp.bill_image_url)} alt="รูปบิล" onclick="window.TripApp.viewImage('${esc(exp.bill_image_url)}', '${esc(exp.title)}')" title="กดดูรูปบิล" />` : ''}
                   <div style="text-align:right;margin-right:4px;">
-                    <div style="font-weight:700;font-size:1.05rem;color:var(--text-primary);">${fmtMoney(exp.amount_base)}</div>
-                    ${exp.currency !== (currentTrip()?.base_currency || 'THB') ? `<div style="font-size:0.74rem;color:var(--text-muted);">${fmtMoney(exp.amount, exp.currency)}</div>` : ''}
+                    ${hid ? '<div class="amt-hidden" title="เห็นเฉพาะคนที่บันทึก">🔒 ซ่อนยอด</div>' : `<div style="font-weight:700;font-size:1.05rem;color:var(--text-primary);">${fmtMoney(exp.amount_base)}</div>
+                    ${exp.currency !== (currentTrip()?.base_currency || 'THB') ? `<div style="font-size:0.74rem;color:var(--text-muted);">${fmtMoney(exp.amount, exp.currency)}</div>` : ''}`}
                   </div>
-                  ${canWrite && !exp._pending && canEditRow(exp) ? `<button class="btn btn-glass btn-sm" onclick="window.TripApp.openExpenseModal('${exp.id}')">แก้ไข</button>
+                  ${canWrite && !exp._pending && canEditRow(exp) && !hid ? `<button class="btn btn-glass btn-sm" onclick="window.TripApp.openExpenseModal('${exp.id}')">แก้ไข</button>
                   <button class="btn btn-danger-soft btn-sm" onclick="window.TripApp.deleteExpense('${exp.id}')">ลบ</button>` : ''}
                 </div>
               </div>`;
@@ -1103,6 +1105,8 @@
     .it-wx { font-size:.8rem; color: var(--text-secondary); background: rgba(var(--surface-rgb),.7); border-radius:999px; padding:3px 10px; }
     .it-route { margin-left:auto; text-decoration:none; }
     .ck-card { margin-top:16px; }
+    .amt-hidden { font-size:.78rem; color: var(--text-muted); white-space:nowrap; }
+    .amt-note { font-size:.8rem; color: var(--text-muted); margin:-6px 0 12px; }
     .ck-compact { display:flex; align-items:center; gap:12px; width:100%; text-align:left; font-family:inherit; color:inherit; cursor:pointer; border:none; }
     .ck-c-ic { font-size:1.6rem; flex-shrink:0; }
     .ck-c-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
@@ -1366,6 +1370,13 @@
     if (expId && (state.offline || !navigator.onLine)) return toast('แก้ไขรายการเดิมต้องมีสัญญาณอินเทอร์เน็ต');
     if (expId && String(expId).startsWith('pending-')) return toast('รายการนี้ยังรอส่ง แก้ไขได้หลังส่งสำเร็จ');
     return prevOpenExpense(expId);
+  };
+  // ปิดระบบหารเงิน: บิลของคนอื่นเปิดดูยอด/แก้ไม่ได้
+  const prevOpenExpenseHide = window.openExpenseModal;
+  window.openExpenseModal = function (expId = null) {
+    const e = expId ? (state.expenses || []).find(x => x.id === expId) : null;
+    if (e && window.tbAmountHidden(e)) return toast('ทริปนี้ปิดระบบหารเงิน เฉพาะคนที่บันทึกบิลนี้ดูยอดและแก้ไขได้');
+    return prevOpenExpenseHide(expId);
   };
   window.TripApp.openExpenseModal = window.openExpenseModal;
 

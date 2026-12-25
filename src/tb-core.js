@@ -93,6 +93,16 @@
     if (!trip || !state.user) return false;
     return trip.created_by === state.user.id || (trip.id === state.currentTripId && state.myRole === 'owner');
   }
+  // ปิดระบบหารเงิน: ยอดของบิลเห็นเฉพาะคนที่บันทึก (ซ่อนที่หน้าจอ/ส่งออก)
+  function tbSplitOff(trip = currentTrip()) { return !!trip && trip.split_enabled === false; }
+  function tbAmountHidden(e) { return tbSplitOff() && !(state.user && e && e.created_by === state.user.id); }
+  function tbLogText(l) {
+    const t = String((l && l.summary) || '');
+    if (!tbSplitOff() || !l || l.entity_type !== 'expense') return t;
+    return t.replace(/\s*\([^()]*\d[^()]*\)\s*$/, '');
+  }
+  window.tbSplitOff = tbSplitOff; window.tbAmountHidden = tbAmountHidden; window.tbLogText = tbLogText;
+
   function canEditRow(row) {
     return !!row && !!state.user && (isTripOwner() || row.created_by === state.user.id);
   }
@@ -1094,11 +1104,20 @@
     rows.push([]);
     rows.push(['รายจ่าย']);
     rows.push(['วันที่', 'รายการ', 'หมวดหมู่', 'ผู้จ่าย', 'จำนวน', 'สกุลเงิน', 'อัตราแลกเปลี่ยน', 'ยอด(สกุลเงินหลัก)', 'หารระหว่าง', 'หมายเหตุ']);
+    const off = tbSplitOff(trip);
     state.expenses.forEach(e => {
       const split = (Array.isArray(e.split_members) && e.split_members.length ? e.split_members : state.members.map(m => m.id)).map(memName).join(' / ');
-      rows.push([e.expense_date, e.title, catName(e.category_id), memName(e.paid_by), e.amount, e.currency, e.exchange_rate, e.amount_base, split, e.notes || '']);
+      const hide = tbAmountHidden(e);
+      rows.push([e.expense_date, e.title, catName(e.category_id), memName(e.paid_by), hide ? '' : e.amount, e.currency, hide ? '' : e.exchange_rate, hide ? 'ซ่อน (เห็นเฉพาะคนบันทึก)' : e.amount_base, off ? '' : split, e.notes || '']);
     });
+    if (off) {
+      const mine = state.expenses.filter(e => !tbAmountHidden(e)).reduce((s, e) => s + Number(e.amount_base || 0), 0);
+      rows.push([]);
+      rows.push(['ยอดที่ฉันบันทึก', mine]);
+      rows.push(['ทริปนี้ปิดระบบหารเงิน: ยอดของบิลเห็นเฉพาะคนที่บันทึก']);
+    }
     const { totalExpense, net, transfers } = computeBalances();
+    if (off) return downloadCsv(trip, rows);
     rows.push([]);
     rows.push(['สรุปยอดแต่ละคน', 'รวมทั้งหมด', totalExpense]);
     rows.push(['สมาชิก', 'จ่ายไป', 'ส่วนที่ต้องรับผิดชอบ', 'คงเหลือ (+ได้คืน / - ต้องจ่าย)']);
@@ -1111,6 +1130,9 @@
     rows.push(['การจ่ายคืนที่บันทึกแล้ว']);
     rows.push(['วันที่', 'จาก', 'ไปยัง', 'จำนวน', 'หมายเหตุ']);
     state.settlements.forEach(s => rows.push([s.paid_at ? String(s.paid_at).slice(0, 10) : '', memName(s.from_member_id), memName(s.to_member_id), s.amount_base, s.note || '']));
+    downloadCsv(trip, rows);
+  }
+  function downloadCsv(trip, rows) {
     const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
@@ -1555,7 +1577,7 @@
                 <div class="row-left">
                   <span class="tag">${esc(l.action)}</span>
                   <div>
-                    <div style="font-weight:600;font-size:0.93rem;">${esc(l.summary)}</div>
+                    <div style="font-weight:600;font-size:0.93rem;">${esc(tbLogText(l))}</div>
                     <div style="font-size:0.78rem;color:var(--text-muted);">โดย <strong>${esc(l.actor_name)}</strong> • ${fmtDateTime(l.created_at)}</div>
                   </div>
                 </div>
@@ -1958,11 +1980,11 @@
       if (exp) {
         const { data: upd, error } = await state.sb.from('trip_expenses').update(payload).eq('id', exp.id).select('id');
         if (error || !upd?.length) return toast('แก้ไขรายจ่ายไม่สำเร็จ: ' + authErrorText(error || 'row-level security'));
-        await writeLog('update', 'expense', `แก้ไขรายจ่าย "${payload.title}" (${fmtMoney(amountBase)})`);
+        await writeLog('update', 'expense', tbSplitOff() ? `แก้ไขรายจ่าย "${payload.title}"` : `แก้ไขรายจ่าย "${payload.title}" (${fmtMoney(amountBase)})`);
       } else {
         const { error } = await state.sb.from('trip_expenses').insert(payload);
         if (error) return toast('บันทึกรายจ่ายไม่สำเร็จ: ' + authErrorText(error));
-        await writeLog('create', 'expense', `บันทึกรายจ่าย "${payload.title}" (${fmtMoney(amountBase)})`);
+        await writeLog('create', 'expense', tbSplitOff() ? `บันทึกรายจ่าย "${payload.title}"` : `บันทึกรายจ่าย "${payload.title}" (${fmtMoney(amountBase)})`);
       }
       await loadTripDetails(trip.id);
       closeModal();
@@ -2150,6 +2172,10 @@
     lines.push(`สรุปทริป "${trip.name}" (${trip.code})`);
     if (trip.destination) lines.push(`ปลายทาง: ${trip.destination}`);
     if (trip.start_date) lines.push(`วันที่: ${fmtDate(trip.start_date)} - ${fmtDate(trip.end_date)}`);
+    if (tbSplitOff(trip)) {
+      lines.push(`สมาชิก ${state.members.length} คน • เก็บบิลไว้ ${state.expenses.length} ใบ`);
+      return lines.join('\n');
+    }
     lines.push(`ยอดรวม ${fmtMoney(totalExpense)} | สมาชิก ${state.members.length} คน`);
     lines.push('');
     lines.push('ยอดแต่ละคน (จ่ายไป / ต้องรับผิดชอบ / คงเหลือ)');
@@ -2182,6 +2208,9 @@
     const catName = id => (state.categories.find(c => c.id === id) || { name: 'อื่นๆ' }).name;
     const memName = id => (state.members.find(m => m.id === id) || { name: '-' }).name;
     const rows = state.expenses.slice().sort((a, b) => String(a.expense_date).localeCompare(String(b.expense_date)));
+    const off = tbSplitOff(trip);
+    const amt = e => tbAmountHidden(e) ? '<span class="muted">ซ่อน</span>' : esc(fmtMoney(e.amount_base));
+    const mine = rows.filter(e => !tbAmountHidden(e)).reduce((s, e) => s + Number(e.amount_base || 0), 0);
     const html = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>สรุปทริป ${esc(trip.name)}</title>
 <style>
 body{font-family:'Sarabun','Noto Sans Thai',Tahoma,sans-serif;color:var(--text-primary);margin:24px;font-size:13px}
@@ -2192,16 +2221,17 @@ td.n,th.n{text-align:right}.muted{color:var(--text-muted)}.pos{color:var(--ok-te
 </style></head><body>
 <h1>${esc(trip.name)} <span class="muted" style="font-size:13px">(${esc(trip.code)})</span></h1>
 <div class="muted">${esc(trip.destination || '')} ${trip.start_date ? '• ' + fmtDate(trip.start_date) + ' - ' + fmtDate(trip.end_date) : ''}</div>
-<div style="margin-top:6px"><strong>ยอดรวม ${esc(fmtMoney(totalExpense))}</strong> • สมาชิก ${state.members.length} คน • ${rows.length} รายการ</div>
+${off ? `<div style="margin-top:6px">สมาชิก ${state.members.length} คน • ${rows.length} รายการ • ยอดที่ฉันบันทึก <strong>${esc(fmtMoney(mine))}</strong></div>
+<div class="muted">ทริปนี้ปิดระบบหารเงิน ยอดของบิลเห็นเฉพาะคนที่บันทึก</div>` : `<div style="margin-top:6px"><strong>ยอดรวม ${esc(fmtMoney(totalExpense))}</strong> • สมาชิก ${state.members.length} คน • ${rows.length} รายการ</div>
 <h2>สรุปยอดแต่ละคน</h2>
 <table><tr><th>สมาชิก</th><th class="n">จ่ายไป</th><th class="n">ต้องรับผิดชอบ</th><th class="n">คงเหลือ</th></tr>
 ${net.map(n => `<tr><td>${esc(n.member.name)}</td><td class="n">${esc(fmtMoney(n.paid))}</td><td class="n">${esc(fmtMoney(n.owed))}</td><td class="n ${n.balance >= 0 ? 'pos' : 'neg'}">${n.balance >= 0 ? '+' : ''}${esc(fmtMoney(n.balance))}</td></tr>`).join('')}
 </table>
 <h2>ใครต้องโอนใคร</h2>
-${transfers.length ? `<table><tr><th>จาก</th><th>ถึง</th><th class="n">จำนวน</th></tr>${transfers.map(t => `<tr><td>${esc(t.from.name)}</td><td>${esc(t.to.name)}</td><td class="n">${esc(fmtMoney(t.amount))}</td></tr>`).join('')}</table>` : '<div class="muted">เคลียร์ยอดครบแล้ว</div>'}
+${transfers.length ? `<table><tr><th>จาก</th><th>ถึง</th><th class="n">จำนวน</th></tr>${transfers.map(t => `<tr><td>${esc(t.from.name)}</td><td>${esc(t.to.name)}</td><td class="n">${esc(fmtMoney(t.amount))}</td></tr>`).join('')}</table>` : '<div class="muted">เคลียร์ยอดครบแล้ว</div>'}`}
 <h2>รายการค่าใช้จ่าย</h2>
 <table><tr><th>วันที่</th><th>รายการ</th><th>หมวด</th><th>จ่ายโดย</th><th class="n">จำนวน (${esc(trip.base_currency)})</th></tr>
-${rows.map(e => `<tr><td>${esc(fmtDate(e.expense_date))}</td><td>${esc(e.title)}</td><td>${esc(catName(e.category_id))}</td><td>${esc(memName(e.paid_by))}</td><td class="n">${esc(fmtMoney(e.amount_base))}</td></tr>`).join('')}
+${rows.map(e => `<tr><td>${esc(fmtDate(e.expense_date))}</td><td>${esc(e.title)}</td><td>${esc(catName(e.category_id))}</td><td>${esc(memName(e.paid_by))}</td><td class="n">${amt(e)}</td></tr>`).join('')}
 </table>
 <div class="muted" style="margin-top:14px">สร้างจาก TripBuddy • ${esc(new Date().toLocaleString('th-TH'))}</div>
 <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>

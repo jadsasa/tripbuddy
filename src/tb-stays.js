@@ -703,14 +703,37 @@
 
   // ---------- 4) ปุ่มเพิ่มรายจ่ายลอยบนมือถือ + ส่วนที่ซ้ำในหน้าต่าง ๆ ----------
   const fab = document.createElement('button');
-  fab.type = 'button'; fab.className = 'tb-fab'; fab.title = 'เพิ่มรายจ่าย / ถ่ายบิล'; fab.textContent = '＋';
-  fab.onclick = () => { if (!isLoggedIn()) return renderAuthGate(); window.TripApp.openExpenseModal(); };
+  fab.type = 'button'; fab.className = 'tb-fab'; fab.textContent = '＋';
+  // ปุ่ม ＋ ทำงานตามหน้าที่เปิดอยู่
+  const FAB_ACT = {
+    itinerary: ['เพิ่มกิจกรรม', () => window.TripApp.openItineraryModal()],
+    expenses: ['เพิ่มรายจ่าย / ถ่ายบิล', () => window.TripApp.openExpenseModal()],
+    stays: ['เพิ่มที่พัก', () => window.TripApp.openStayModal()]
+  };
+  function openAddChooser() {
+    const items = [
+      ['📅', 'กิจกรรม', 'เพิ่มลงตารางเที่ยว', () => window.TripApp.openItineraryModal()],
+      ['🧾', 'รายจ่าย / ถ่ายบิล', 'บันทึกค่าใช้จ่ายพร้อมรูปบิล', () => window.TripApp.openExpenseModal()],
+      ['🎒', 'ของที่ต้องเตรียม', 'เลือกจากรายการแนะนำ', () => window.TripApp.openChecklist()],
+      ['🛏️', 'ที่พัก', 'จองแล้วหรือตัวเลือกที่สนใจ', () => { window.TripApp.setTab('stays'); setTimeout(() => window.TripApp.openStayModal(), 50); }]
+    ];
+    openModal('เพิ่มอะไรดี', `<div class="more-sheet">${items.map((it, i) =>
+      `<button type="button" class="more-item" data-add="${i}"><span style="font-size:1.3rem;">${it[0]}</span><span>${it[1]}<small>${it[2]}</small></span></button>`).join('')}</div>`);
+    document.querySelectorAll('#modal-body [data-add]').forEach(b => b.onclick = () => { closeModal(); setTimeout(items[+b.dataset.add][3], 30); });
+  }
+  fab.onclick = () => {
+    if (!isLoggedIn()) return renderAuthGate();
+    const act = FAB_ACT[state.activeTab];
+    if (act) act[1](); else openAddChooser();
+  };
 
   const prevRenderAll = window.renderAll;
   window.renderAll = function () {
     if (state.activeTab === 'history' && !currentTrip()) state.activeTab = 'overview';
     prevRenderAll();
     if (!document.body.contains(fab)) document.body.appendChild(fab);
+    const act = FAB_ACT[state.activeTab];
+    fab.title = act ? act[0] : 'เพิ่ม…'; fab.setAttribute('aria-label', fab.title);
     document.body.classList.toggle('has-trip', !!(isLoggedIn() && currentTrip()));
     const c = $('#tab-content');
     if (!c) return;
