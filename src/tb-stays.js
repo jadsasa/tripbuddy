@@ -213,7 +213,7 @@
         ${link ? `<a class="btn btn-glass btn-sm" href="${esc(link)}" target="_blank" rel="noopener">🔗 ลิงก์</a>` : ''}
         ${opt ? `<button class="btn btn-glass btn-sm st-vote ${myVote ? 'on' : ''}" onclick="window.TripApp.stayVote('${s.id}')">👍 ${myVote ? 'โหวตแล้ว' : 'โหวต'}</button>` : ''}
         ${canWrite ? (opt ? `<button class="btn btn-primary btn-sm" onclick="window.TripApp.openStayModal('${s.id}', 'book')">✅ จองที่นี่</button>`
-          : (s.price != null ? `<button class="btn btn-pink btn-sm" onclick="window.TripApp.stayToExpense('${s.id}')">💵 บันทึกเป็นรายจ่าย</button>` : '')) : ''}
+          : (s.price != null ? `<button class="btn btn-pink btn-sm" onclick="window.TripApp.stayToExpense('${s.id}')">💵 บันทึกเป็นบิล</button>` : '')) : ''}
         ${canWrite ? `<button class="btn btn-glass btn-sm" onclick="window.TripApp.openStayModal('${s.id}')">แก้ไข</button>` : ''}
         ${canWrite && canEditRow(s) ? `<button class="btn btn-danger-soft btn-sm" onclick="window.TripApp.stayDelete('${s.id}')">ลบ</button>` : ''}
       </div>
@@ -537,7 +537,7 @@
     openModal('แชร์ทริป', `
       <button type="button" class="sh-opt" id="sh-invite"><span class="e">💌</span><span><div class="t">ลิงก์เชิญเพื่อนเข้าทริป</div><div class="d">ส่งทาง LINE ได้ เพื่อนกดแล้วเข้าทริปทันที ยังไม่มีบัญชีก็สมัครต่อได้เลย</div></span></button>
       <button type="button" class="sh-opt" id="sh-add"><span class="e">👥</span><span><div class="t">เพิ่มคนที่เคยร่วมทริป</div><div class="d">เลือกจากรายชื่อ เข้ามาเพิ่ม/แก้รายการได้ตามสิทธิ์</div></span></button>
-      ${isTripOwner(trip) ? `<button type="button" class="sh-opt" id="sh-view"><span class="e">🔗</span><span><div class="t">ลิงก์ให้คนนอกดูตาราง${trip.share_token ? ' (เปิดอยู่)' : ''}</div><div class="d">ครอบครัว/เพื่อนดูตารางเที่ยวได้โดยไม่ต้องล็อกอิน ไม่เห็นรายจ่าย</div></span></button>` : ''}`);
+      ${isTripOwner(trip) ? `<button type="button" class="sh-opt" id="sh-view"><span class="e">🔗</span><span><div class="t">ลิงก์ให้คนนอกดูตาราง${trip.share_token ? ' (เปิดอยู่)' : ''}</div><div class="d">ครอบครัว/เพื่อนดูตารางเที่ยวได้โดยไม่ต้องล็อกอิน ไม่เห็นบิล</div></span></button>` : ''}`);
     $('#sh-invite').onclick = () => openInviteModal();
     $('#sh-add').onclick = () => { closeModal(); window.TripApp.setTab('members'); setTimeout(() => window.TripApp.openMemberModal(), 50); };
     if ($('#sh-view')) $('#sh-view').onclick = () => window.TripApp.openShareView();
@@ -643,7 +643,7 @@
     openModal('📤 ส่งออก / พิมพ์สรุป', `
       <button type="button" class="sh-opt" onclick="window.TripApp.closeModal();window.TripApp.copyTripSummary()"><span class="e">📋</span><span><div class="t">คัดลอกสรุปทริป</div><div class="d">ข้อความสรุป วางในกลุ่ม LINE ได้</div></span></button>
       <button type="button" class="sh-opt" onclick="window.TripApp.closeModal();window.TripApp.printTripSummary()"><span class="e">🖨️</span><span><div class="t">พิมพ์ / บันทึก PDF</div><div class="d">หน้าสรุปพร้อมพิมพ์</div></span></button>
-      <button type="button" class="sh-opt" onclick="window.TripApp.closeModal();window.TripApp.exportCsv()"><span class="e">📊</span><span><div class="t">ส่งออกรายจ่าย CSV (Excel)</div><div class="d">เปิดใน Excel / Google Sheets</div></span></button>`);
+      <button type="button" class="sh-opt" onclick="window.TripApp.closeModal();window.TripApp.exportCsv()"><span class="e">📊</span><span><div class="t">ส่งออกบิล CSV (Excel)</div><div class="d">เปิดใน Excel / Google Sheets</div></span></button>`);
   };
 
   // ---------- 6) Admin: กดชื่อทริปในภาพรวมสมาชิก ----------
@@ -707,13 +707,13 @@
   // ปุ่ม ＋ ทำงานตามหน้าที่เปิดอยู่
   const FAB_ACT = {
     itinerary: ['เพิ่มกิจกรรม', () => window.TripApp.openItineraryModal()],
-    expenses: ['เพิ่มรายจ่าย / ถ่ายบิล', () => window.TripApp.openExpenseModal()],
+    expenses: ['เพิ่มบิล', () => window.TripApp.openExpenseModal()],
     stays: ['เพิ่มที่พัก', () => window.TripApp.openStayModal()]
   };
   function openAddChooser() {
     const items = [
       ['📅', 'กิจกรรม', 'เพิ่มลงตารางเที่ยว', () => window.TripApp.openItineraryModal()],
-      ['🧾', 'รายจ่าย / ถ่ายบิล', 'บันทึกค่าใช้จ่ายพร้อมรูปบิล', () => window.TripApp.openExpenseModal()],
+      ['🧾', 'ถ่าย / เพิ่มบิล', 'เก็บรูปบิลและค่าใช้จ่าย', () => window.TripApp.openExpenseModal()],
       ['🎒', 'ของที่ต้องเตรียม', 'เลือกจากรายการแนะนำ', () => window.TripApp.openChecklist()],
       ['🛏️', 'ที่พัก', 'จองแล้วหรือตัวเลือกที่สนใจ', () => { window.TripApp.setTab('stays'); setTimeout(() => window.TripApp.openStayModal(), 50); }]
     ];

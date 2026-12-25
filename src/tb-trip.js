@@ -239,9 +239,9 @@
         ${splitOn ? `<div class="card glass">
           <div class="section-header">
             <div class="section-title">${window.iconHtml('wallet')} ตามหมวดหมู่</div>
-            <button class="btn btn-glass btn-sm" onclick="window.TripApp.setTab('expenses')">ดูรายจ่าย</button>
+            <button class="btn btn-glass btn-sm" onclick="window.TripApp.setTab('expenses')">ดูบิล</button>
           </div>
-          ${catRows.length === 0 ? `<div class="ov-empty">ยังไม่มีรายจ่าย ไปที่เมนูรายจ่ายเพื่อเริ่มบันทึก</div>` : catRows.map(r => `
+          ${catRows.length === 0 ? `<div class="ov-empty">ยังไม่มีบิล ไปที่เมนูบิลเพื่อเริ่มบันทึก</div>` : catRows.map(r => `
             <div class="bar-row">
               <div class="bar-label-line">
                 <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:20px;height:20px;display:inline-flex;">${window.iconHtml(r.cat.icon)}</span>${esc(r.cat.name)}</span>
@@ -804,11 +804,11 @@
     const next = trip.split_enabled === false;
     const msg = next
       ? 'เปิดระบบหารเงินในทริปนี้?\n\nบิลที่บันทึกตอนปิดระบบจะยังนับเป็น "จ่ายเอง ไม่หาร" เหมือนเดิม'
-      : 'ปิดระบบหารเงินในทริปนี้?\n\nรายจ่ายจะเป็นแค่บันทึก ไม่คำนวณว่าใครต้องโอนใคร (เปิดกลับได้ทุกเมื่อ)';
+      : 'ปิดระบบหารเงินในทริปนี้?\n\nบิลจะเป็นแค่บันทึก ไม่คำนวณว่าใครต้องโอนใคร (เปิดกลับได้ทุกเมื่อ)';
     if (!confirm(msg)) return;
     const { data, error } = await state.sb.from('trip_trips').update({ split_enabled: next }).eq('id', trip.id).select('id');
     if (error || !data?.length) return toast('บันทึกไม่สำเร็จ: ' + authErrorText(error || 'row-level security'));
-    await writeLog('update', 'trip', next ? 'เปิดระบบหารเงิน' : 'ปิดระบบหารเงิน (บันทึกรายจ่ายอย่างเดียว)');
+    await writeLog('update', 'trip', next ? 'เปิดระบบหารเงิน' : 'ปิดระบบหารเงิน (เก็บบิลอย่างเดียว)');
     await loadTrips();
     await loadTripDetails(trip.id);
     toast(next ? 'เปิดระบบหารเงินแล้ว' : 'ปิดระบบหารเงินแล้ว');
@@ -826,7 +826,7 @@
     box.className = 'field form-full';
     box.innerHTML = `<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-weight:500;">
       <input type="checkbox" id="trip-split-on" ${t && t.split_enabled === false ? '' : 'checked'} style="margin-top:4px;" />
-      <span><strong>ใช้ระบบหารเงินในทริปนี้</strong><br><span class="hint">ถ้าปิด รายจ่ายจะเป็นแค่บันทึก ไม่คำนวณว่าใครต้องโอนใคร</span></span></label>`;
+      <span><strong>ใช้ระบบหารเงินในทริปนี้</strong><br><span class="hint">ถ้าปิด บิลจะเป็นแค่บันทึก ไม่คำนวณว่าใครต้องโอนใคร</span></span></label>`;
     const submitRow = form.querySelector('button[type="submit"]')?.closest('.form-full');
     form.insertBefore(box, submitRow || null);
     const orig = form.onsubmit;
@@ -1026,10 +1026,10 @@
     container.innerHTML = `
       <div class="card glass">
         <div class="section-header">
-          <div class="section-title">${window.iconHtml('wallet')} รายจ่าย${on ? '' : ' <span class="tag" title="ทริปนี้ปิดระบบหารเงิน">บันทึกอย่างเดียว</span>'}</div>
+          <div class="section-title">${window.iconHtml('wallet')} บิล${on ? '' : ' <span class="tag" title="ทริปนี้ปิดระบบหารเงิน">เก็บบิลอย่างเดียว</span>'}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             ${canWrite ? `<button class="btn btn-glass btn-sm" onclick="window.TripApp.openCategoryManager()">จัดการหมวดหมู่</button>
-            <button class="btn btn-pink btn-sm" onclick="window.TripApp.openExpenseModal()">+ รายจ่าย / บิล</button>` : ''}
+            <button class="btn btn-pink btn-sm" onclick="window.TripApp.openExpenseModal()">+ ถ่าย / เพิ่มบิล</button>` : ''}
           </div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
@@ -1041,7 +1041,7 @@
           <span style="margin-left:auto;font-size:.86rem;color:var(--text-secondary);">${filtered.length} รายการ • ${on ? 'รวม' : 'ยอดที่ฉันบันทึก'} <strong>${fmtMoney(total)}</strong></span>
         </div>
         ${on ? '' : `<div class="amt-note">${window.tbBillVisNote ? window.tbBillVisNote() : ''}</div>`}
-        ${filtered.length === 0 ? `<div class="empty-state">${window.iconHtml('camera')}<p>ยังไม่มีรายจ่าย</p></div>` : `<div class="item-list">
+        ${filtered.length === 0 ? `<div class="empty-state">${window.iconHtml('camera')}<p>ยังไม่มีบิล</p></div>` : `<div class="item-list">
           ${filtered.map(exp => {
             const cat = state.categories.find(c => c.id === exp.category_id) || { name: 'อื่นๆ', icon: 'other', color: '#94a3b8' };
             const hid = window.tbAmountHidden(exp);
@@ -1344,7 +1344,7 @@
           const { error } = await state.sb.from('trip_expenses').insert(p);
           if (error) { left.push(q); continue; }
           sent++;
-          await state.sb.from('trip_logs').insert({ trip_id: p.trip_id, actor_name: p.updated_by || getActor(), action: 'create', entity_type: 'expense', summary: `บันทึกรายจ่าย "${p.title}" (${fmtMoney(p.amount_base)}) ตอนออฟไลน์` });
+          await state.sb.from('trip_logs').insert({ trip_id: p.trip_id, actor_name: p.updated_by || getActor(), action: 'create', entity_type: 'expense', summary: `บันทึกบิล "${p.title}" (${fmtMoney(p.amount_base)}) ตอนออฟไลน์` });
         } catch (_) { left.push(q); }
       }
     } finally {
@@ -1352,7 +1352,7 @@
       syncing = false;
     }
     if (sent) {
-      toast(`ส่งรายจ่ายที่บันทึกตอนออฟไลน์แล้ว ${sent} รายการ`);
+      toast(`ส่งบิลที่บันทึกตอนออฟไลน์แล้ว ${sent} รายการ`);
       if (state.currentTripId) await loadTripDetails(state.currentTripId);
     }
   }
@@ -1378,8 +1378,8 @@
     if (c && (state.offline || !navigator.onLine || pend) && isLoggedIn() && !c.querySelector('.off-banner')) {
       const at = state.offlineAt ? fmtDateTime(state.offlineAt) : '';
       c.insertAdjacentHTML('afterbegin', `<div class="off-banner">${state.offline || !navigator.onLine
-        ? `📴 ออฟไลน์ — แสดงข้อมูลล่าสุด${at ? ' เมื่อ ' + esc(at) : ''} • บันทึกรายจ่ายใหม่ได้ ระบบจะส่งให้เมื่อมีสัญญาณ`
-        : '⏳ มีรายจ่ายที่บันทึกตอนออฟไลน์กำลังรอส่ง'}${pend ? ` (รอส่ง ${pend} รายการ)` : ''}</div>`);
+        ? `📴 ออฟไลน์ — แสดงข้อมูลล่าสุด${at ? ' เมื่อ ' + esc(at) : ''} • บันทึกบิลใหม่ได้ ระบบจะส่งให้เมื่อมีสัญญาณ`
+        : '⏳ มีบิลที่บันทึกตอนออฟไลน์กำลังรอส่ง'}${pend ? ` (รอส่ง ${pend} รายการ)` : ''}</div>`);
     }
     if (navigator.onLine && pend && !syncing) setTimeout(syncQueue, 500);
     updateCkFloat();
@@ -1840,13 +1840,13 @@
       if (!trip) return;
       const draw = (tok) => {
         openModal('🔗 ลิงก์ให้คนนอกดูตารางเที่ยว', tok ? `
-          <p style="margin-bottom:10px;">ใครมีลิงก์นี้ดู <strong>ตารางเที่ยว</strong> ได้โดยไม่ต้องล็อกอิน (ดูอย่างเดียว ไม่เห็นรายจ่าย เลขจอง ไฟล์แนบ และไอเดีย)</p>
+          <p style="margin-bottom:10px;">ใครมีลิงก์นี้ดู <strong>ตารางเที่ยว</strong> ได้โดยไม่ต้องล็อกอิน (ดูอย่างเดียว ไม่เห็นบิล เลขจอง ไฟล์แนบ และไอเดีย)</p>
           <input class="input" readonly id="sv-url" value="${esc(shareUrl(tok))}" onclick="this.select()" />
           <div style="display:flex;gap:8px;justify-content:space-between;margin-top:12px;flex-wrap:wrap;">
             <button class="btn btn-danger-soft" id="sv-off">ปิดลิงก์</button>
             <button class="btn btn-primary" id="sv-copy">คัดลอกลิงก์</button>
           </div>` : `
-          <p style="margin-bottom:12px;">สร้างลิงก์ให้ครอบครัวหรือเพื่อนที่ไม่ได้ไปด้วย ดูได้ว่าวันไหนอยู่ที่ไหน (ดูอย่างเดียว ไม่เห็นรายจ่าย เลขจอง ไฟล์แนบ) ปิดลิงก์ได้ทุกเมื่อ</p>
+          <p style="margin-bottom:12px;">สร้างลิงก์ให้ครอบครัวหรือเพื่อนที่ไม่ได้ไปด้วย ดูได้ว่าวันไหนอยู่ที่ไหน (ดูอย่างเดียว ไม่เห็นบิล เลขจอง ไฟล์แนบ) ปิดลิงก์ได้ทุกเมื่อ</p>
           <div style="display:flex;justify-content:flex-end;"><button class="btn btn-primary" id="sv-on">สร้างลิงก์</button></div>`);
         if ($('#sv-copy')) $('#sv-copy').onclick = async () => { try { await navigator.clipboard.writeText($('#sv-url').value); toast('คัดลอกลิงก์แล้ว'); } catch (_) { $('#sv-url').select(); } };
         if ($('#sv-on')) $('#sv-on').onclick = () => setShare(true);
@@ -1870,7 +1870,7 @@
         <form id="dup-form" class="form-grid">
           <div class="field form-full"><label>ชื่อทริปใหม่ *</label><input class="input" name="name" required value="${esc(trip.name + ' (ใหม่)')}" /></div>
           <div class="field form-full"><label>วันเริ่มทริปใหม่</label><input class="input" type="date" name="start" value="" />
-            <div class="hint">คัดลอกตารางเที่ยว ไอเดีย หมวดหมู่ และเช็กลิสต์ โดยเลื่อนวันตามวันเริ่มใหม่ • ไม่คัดลอกรายจ่าย สมาชิก เลขจอง และไฟล์แนบ (เพิ่มสมาชิกทีหลังได้)</div></div>
+            <div class="hint">คัดลอกตารางเที่ยว ไอเดีย หมวดหมู่ และเช็กลิสต์ โดยเลื่อนวันตามวันเริ่มใหม่ • ไม่คัดลอกบิล สมาชิก เลขจอง และไฟล์แนบ (เพิ่มสมาชิกทีหลังได้)</div></div>
           <div class="form-full" style="display:flex;justify-content:flex-end;gap:8px;">
             <button type="button" class="btn btn-glass" onclick="window.TripApp.closeModal()">ยกเลิก</button>
             <button type="submit" class="btn btn-primary" id="dup-go">สร้างทริปใหม่</button>

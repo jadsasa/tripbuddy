@@ -88,7 +88,7 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
   });
   await scenario('export csv', base('member'), async (w, calls, blobs) => {
     w.TripApp.exportCsv(); await sleep(50);
-    const csv = blobs.find(b=>b.includes('รายจ่าย'))||''; return { startsBOM: csv.charCodeAt(0)===0xFEFF, lines: csv.split('\r\n').length, hasExpense: csv.includes('ของเจ้าของ'), hasTransfer: csv.includes('ต้องโอน') };
+    const csv = blobs.find(b=>b.includes('บิล'))||''; return { startsBOM: csv.charCodeAt(0)===0xFEFF, lines: csv.split('\r\n').length, hasExpense: csv.includes('ของเจ้าของ'), hasTransfer: csv.includes('ต้องโอน') };
   });
   await scenario('change password', base('member'), async (w, calls) => {
     w.TripApp.openChangePassword(); await sleep(20);

@@ -19,7 +19,7 @@
     { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "เพิ่มรายจ่าย / ถ่ายบิล", "short_name": "เพิ่มรายจ่าย", "url": "./?action=expense", "icons": [{ "src": "icon-any-192.png", "sizes": "192x192" }] },
+    { "name": "ถ่าย / เพิ่มบิล", "short_name": "เพิ่มบิล", "url": "./?action=expense", "icons": [{ "src": "icon-any-192.png", "sizes": "192x192" }] },
     { "name": "ตารางเที่ยว", "short_name": "ตารางเที่ยว", "url": "./?tab=itinerary", "icons": [{ "src": "icon-any-192.png", "sizes": "192x192" }] },
     { "name": "ที่พัก", "short_name": "ที่พัก", "url": "./?tab=stays", "icons": [{ "src": "icon-any-192.png", "sizes": "192x192" }] }
   ],

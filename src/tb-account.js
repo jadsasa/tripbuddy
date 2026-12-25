@@ -324,7 +324,7 @@
         ${active.length === 0 ? `<div class="empty-state">${window.iconHtml('users')}<p>ยังไม่มีสมาชิก</p></div>`
           : `<div class="grid-3">${active.map(m => card(m, false)).join('')}</div>`}
         ${left.length ? `
-          <h4 style="margin:18px 0 8px;">ออกจากทริปแล้ว (${left.length}) <span class="muted" style="font-weight:400;font-size:.8rem;">ประวัติรายจ่ายและยอดหารยังคงอยู่</span></h4>
+          <h4 style="margin:18px 0 8px;">ออกจากทริปแล้ว (${left.length}) <span class="muted" style="font-weight:400;font-size:.8rem;">ประวัติบิลและยอดหารยังคงอยู่</span></h4>
           <div class="grid-3">${left.map(m => card(m, true)).join('')}</div>` : ''}
       </div>`;
   };
@@ -357,17 +357,17 @@
     async removeMember(memberId) {
       const trip = currentTrip(); const m = state.members.find(x => x.id === memberId);
       if (!trip || !m) return;
-      if (!confirm(`นำ "${m.name}" ออกจากทริปใช่หรือไม่?\n\nถ้าคนนี้มีรายจ่ายหรือการโอนเงินในทริป ระบบจะเก็บประวัติไว้ (แสดงเป็น "ออกจากทริปแล้ว") และไม่ลบข้อมูลการเงิน` + balanceNote(memberId))) return;
+      if (!confirm(`นำ "${m.name}" ออกจากทริปใช่หรือไม่?\n\nถ้าคนนี้มีบิลหรือการโอนเงินในทริป ระบบจะเก็บประวัติไว้ (แสดงเป็น "ออกจากทริปแล้ว") และไม่ลบข้อมูลการเงิน` + balanceNote(memberId))) return;
       const { data, error } = await state.sb.rpc('remove_trip_member', { p_trip_id: trip.id, p_member_id: memberId });
       if (error) return toast('นำออกไม่สำเร็จ: ' + authErrorText(error));
       await reloadAll(trip.id);
-      toast(data === 'left' ? 'ให้ออกจากทริปแล้ว (เก็บประวัติรายจ่ายไว้)' : 'ลบสมาชิกออกแล้ว');
+      toast(data === 'left' ? 'ให้ออกจากทริปแล้ว (เก็บประวัติบิลไว้)' : 'ลบสมาชิกออกแล้ว');
     },
     async deleteMember(memberId) { return window.TripApp.removeMember(memberId); },
     async leaveTripNow() {
       const trip = currentTrip(); if (!trip) return;
       const me = myMember();
-      if (!confirm(`ออกจากทริป "${trip.name}" ใช่หรือไม่?\n\nคุณจะไม่เห็นทริปนี้อีก ส่วนประวัติรายจ่ายยังคงอยู่` + (me ? balanceNote(me.id) : ''))) return;
+      if (!confirm(`ออกจากทริป "${trip.name}" ใช่หรือไม่?\n\nคุณจะไม่เห็นทริปนี้อีก ส่วนประวัติบิลยังคงอยู่` + (me ? balanceNote(me.id) : ''))) return;
       const { error } = await state.sb.rpc('leave_trip', { p_trip_id: trip.id });
       if (error) return toast('ออกจากทริปไม่สำเร็จ: ' + authErrorText(error));
       await loadTrips();

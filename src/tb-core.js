@@ -1113,7 +1113,7 @@
     const rows = [];
     rows.push(['ทริป', trip.name, 'รหัส', trip.code, 'สกุลเงินหลัก', trip.base_currency]);
     rows.push([]);
-    rows.push(['รายจ่าย']);
+    rows.push(['บิล']);
     rows.push(['วันที่', 'รายการ', 'หมวดหมู่', 'ผู้จ่าย', 'จำนวน', 'สกุลเงิน', 'อัตราแลกเปลี่ยน', 'ยอด(สกุลเงินหลัก)', 'หารระหว่าง', 'หมายเหตุ']);
     const off = tbSplitOff(trip);
     state.expenses.forEach(e => {
@@ -1575,7 +1575,7 @@
             <option value="all" ${state.logFilterType === 'all' ? 'selected' : ''}>ทุกประเภท</option>
             <option value="trip" ${state.logFilterType === 'trip' ? 'selected' : ''}>ทริป</option>
             <option value="itinerary" ${state.logFilterType === 'itinerary' ? 'selected' : ''}>ตารางเที่ยว</option>
-            <option value="expense" ${state.logFilterType === 'expense' ? 'selected' : ''}>รายจ่าย</option>
+            <option value="expense" ${state.logFilterType === 'expense' ? 'selected' : ''}>บิล</option>
             <option value="category" ${state.logFilterType === 'category' ? 'selected' : ''}>หมวดหมู่</option>
             <option value="member" ${state.logFilterType === 'member' ? 'selected' : ''}>สมาชิก</option>
             <option value="settlement" ${state.logFilterType === 'settlement' ? 'selected' : ''}>การโอนคืน</option>
@@ -1798,7 +1798,7 @@
     const splitMode0 = exp && exp.split_type === 'custom' ? 'amount' : 'equal';
     const customVals = (exp && exp.split_type === 'custom' && exp.split_amounts) ? exp.split_amounts : {};
 
-    openModal(exp ? 'แก้ไขรายจ่าย &amp; รูปบิล' : 'แนบรูปบิล / บันทึกค่าใช้จ่าย', `
+    openModal(exp ? 'แก้ไขบิล' : 'ถ่าย / เพิ่มบิล', `
       <form id="expense-form" class="form-grid">
         <div class="field form-full">
           <label>แนบไฟล์รูปบิล (บันทึกรูปแทนการสแกน)</label>
@@ -1880,7 +1880,7 @@
         </div>
         <div class="form-full" style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
           <button type="button" class="btn btn-glass" onclick="window.TripApp.closeModal()">ยกเลิก</button>
-          <button type="submit" class="btn btn-pink" id="btn-save-exp">${exp ? 'บันทึกการแก้ไข' : 'บันทึกรายจ่าย'}</button>
+          <button type="submit" class="btn btn-pink" id="btn-save-exp">${exp ? 'บันทึกการแก้ไข' : 'บันทึกบิล'}</button>
         </div>
       </form>
     `);
@@ -1990,16 +1990,16 @@
 
       if (exp) {
         const { data: upd, error } = await state.sb.from('trip_expenses').update(payload).eq('id', exp.id).select('id');
-        if (error || !upd?.length) return toast('แก้ไขรายจ่ายไม่สำเร็จ: ' + authErrorText(error || 'row-level security'));
-        await writeLog('update', 'expense', tbSplitOff() ? `แก้ไขรายจ่าย "${payload.title}"` : `แก้ไขรายจ่าย "${payload.title}" (${fmtMoney(amountBase)})`);
+        if (error || !upd?.length) return toast('แก้ไขบิลไม่สำเร็จ: ' + authErrorText(error || 'row-level security'));
+        await writeLog('update', 'expense', tbSplitOff() ? `แก้ไขบิล "${payload.title}"` : `แก้ไขบิล "${payload.title}" (${fmtMoney(amountBase)})`);
       } else {
         const { error } = await state.sb.from('trip_expenses').insert(payload);
-        if (error) return toast('บันทึกรายจ่ายไม่สำเร็จ: ' + authErrorText(error));
-        await writeLog('create', 'expense', tbSplitOff() ? `บันทึกรายจ่าย "${payload.title}"` : `บันทึกรายจ่าย "${payload.title}" (${fmtMoney(amountBase)})`);
+        if (error) return toast('บันทึกบิลไม่สำเร็จ: ' + authErrorText(error));
+        await writeLog('create', 'expense', tbSplitOff() ? `บันทึกบิล "${payload.title}"` : `บันทึกบิล "${payload.title}" (${fmtMoney(amountBase)})`);
       }
       await loadTripDetails(trip.id);
       closeModal();
-      toast('บันทึกรายจ่ายเรียบร้อย');
+      toast('บันทึกบิลเรียบร้อย');
     };
   }
 
@@ -2240,7 +2240,7 @@ ${net.map(n => `<tr><td>${esc(n.member.name)}</td><td class="n">${esc(fmtMoney(n
 </table>
 <h2>ใครต้องโอนใคร</h2>
 ${transfers.length ? `<table><tr><th>จาก</th><th>ถึง</th><th class="n">จำนวน</th></tr>${transfers.map(t => `<tr><td>${esc(t.from.name)}</td><td>${esc(t.to.name)}</td><td class="n">${esc(fmtMoney(t.amount))}</td></tr>`).join('')}</table>` : '<div class="muted">เคลียร์ยอดครบแล้ว</div>'}`}
-<h2>รายการค่าใช้จ่าย</h2>
+<h2>รายการบิล</h2>
 <table><tr><th>วันที่</th><th>รายการ</th><th>หมวด</th><th>จ่ายโดย</th><th class="n">จำนวน (${esc(trip.base_currency)})</th></tr>
 ${rows.map(e => `<tr><td>${esc(fmtDate(e.expense_date))}</td><td>${esc(e.title)}</td><td>${esc(catName(e.category_id))}</td><td>${esc(memName(e.paid_by))}</td><td class="n">${amt(e)}</td></tr>`).join('')}
 </table>
@@ -2319,12 +2319,12 @@ ${rows.map(e => `<tr><td>${esc(fmtDate(e.expense_date))}</td><td>${esc(e.title)}
       toast('ลบกิจกรรมแล้ว');
     },
     async deleteExpense(id) {
-      if (!confirm('ต้องการลบรายจ่ายนี้ใช่หรือไม่?')) return;
+      if (!confirm('ต้องการลบบิลนี้ใช่หรือไม่?')) return;
       const exp = state.expenses.find(x => x.id === id);
       if (noRows(await state.sb.from('trip_expenses').delete().eq('id', id).select('id'))) return;
-      await writeLog('delete', 'expense', `ลบรายจ่าย "${exp?.title || ''}"`);
+      await writeLog('delete', 'expense', `ลบบิล "${exp?.title || ''}"`);
       await loadTripDetails(state.currentTripId);
-      toast('ลบรายจ่ายแล้ว');
+      toast('ลบบิลแล้ว');
     },
     async deleteCategory(id) {
       if (!confirm('ต้องการลบหมวดหมู่นี้ใช่หรือไม่?')) return;
