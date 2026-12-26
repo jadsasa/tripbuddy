@@ -56,7 +56,7 @@
     const adjusted = pal['--accent-primary'].toLowerCase() !== st.primary.toLowerCase();
 
     panel.innerHTML = `
-      <div class="th-head"><h3>🎨 ปรับแต่งธีม</h3><button type="button" class="th-close" data-close aria-label="ปิด">✕</button></div>
+      <div class="th-head"><button type="button" class="th-grip" data-grow aria-label="ขยายหรือย่อแผง"><i></i></button><h3>🎨 ปรับแต่งธีม</h3><span class="th-hbtns"><button type="button" class="th-grow" data-grow aria-label="ขยายหรือย่อแผง">${panel.classList.contains('th-tall') ? '⌄ ย่อ' : '⌃ ขยาย'}</button><button type="button" class="th-close" data-close aria-label="ปิด">✕</button></span></div>
 
       <div class="th-sec"><h4>ธีมสำเร็จรูป</h4>
         <div class="th-grid">
@@ -99,6 +99,7 @@
     const b = e.target.closest('button');
     if (!b || !panel.contains(b)) return;
     if (b.hasAttribute('data-close')) return close();
+    if (b.hasAttribute('data-grow')) { panel.classList.toggle('th-tall'); const g = panel.querySelector('.th-grow'); if (g) g.textContent = panel.classList.contains('th-tall') ? '⌄ ย่อ' : '⌃ ขยาย'; return; }
     if (b.hasAttribute('data-reset')) { T.reset(); render(); return; }
     if (b.dataset.preset) {
       if (b.dataset.preset === 'system') T.set({ theme: 'system', primary: T.DEFAULTS.primary, secondary: T.DEFAULTS.secondary, mode: 'auto' });
@@ -142,7 +143,7 @@
   }
   function close() {
     if (!panel.classList.contains('open')) return;
-    panel.classList.remove('open'); overlay.classList.remove('open');
+    panel.classList.remove('open', 'th-tall'); overlay.classList.remove('open');
     panel.setAttribute('aria-hidden', 'true'); fab.setAttribute('aria-expanded', 'false');
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
