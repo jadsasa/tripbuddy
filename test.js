@@ -33,8 +33,9 @@ async function scenario(name, cfg, fn) {
   const client = {
     auth: {
       getSession: async () => ({ data: { session } }),
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } }),
-      signInWithPassword: async (a) => { calls.signin = (calls.signin||[]).concat([a]); return { error: null }; },
+      onAuthStateChange: (cb) => { setTimeout(() => cb('INITIAL_SESSION', session), 30); return { data: { subscription: { unsubscribe(){} } } }; },
+      signInWithPassword: async (a) => { calls.signin = (calls.signin||[]).concat([a]); if (cfg.notConfirmed) return { error: { message: 'Email not confirmed', code: 'email_not_confirmed' } }; return { error: null }; },
+      resend: async (a) => { calls.resend = a; return { error: null }; },
       signUp: async (a) => { calls.signup = a; return cfg.signUpResult || { data: { user: { identities: [{}] }, session: null }, error: null }; },
       resetPasswordForEmail: async (e, o) => { calls.reset = [e, o]; return { error: null }; },
       updateUser: async (a, o) => { calls.updated = (calls.updated||[]).concat([[a, o]]); return { error: null }; },
@@ -853,6 +854,16 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     await w.TripApp.moreLogs(); await sleep(20); r.b = rows(); r.btnB = btn()?.textContent.trim();
     await w.TripApp.moreLogs(); await sleep(20); r.c = rows(); r.btnC = !!btn();
     w.TripApp.setLogFilter('expense'); await sleep(20); r.f = rows(); r.btnF = !!btn();
+    return r;
+  });
+  await scenario('P8 login unconfirmed -> resend', { ...anon({ rpc: { login_lookup: { data: 'zoom@hot.co', error: null } } }), notConfirmed: true }, async (w, calls) => {
+    const d = w.document; await sleep(300);
+    const f = d.querySelector('form#login-form') || d.querySelector('#tab-content form');
+    f.querySelector('[name=username]').value = 'tin-tin18'; f.querySelector('[name=password]').value = 'secret1';
+    f.dispatchEvent(new w.Event('submit', { cancelable: true, bubbles: true })); await sleep(200);
+    const r = { modal: d.querySelector('#modal-title')?.textContent, masked: d.querySelector('#modal-body')?.textContent.includes('zo•••@hot.co') };
+    q(w, '#btn-resend-confirm').click(); await sleep(100);
+    r.resend = calls.resend; r.msg = q(w, '#resend-msg')?.textContent;
     return r;
   });
 })();

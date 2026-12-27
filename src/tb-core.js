@@ -850,7 +850,7 @@
     const txt = {
       recovery: ['🔑', 'ตั้งรหัสผ่านใหม่', 'กดปุ่มด้านล่างเพื่อไปตั้งรหัสผ่านใหม่', 'ตั้งรหัสผ่านใหม่'],
       email_change: ['✉️', 'ยืนยันอีเมลใหม่', 'กดปุ่มด้านล่างเพื่อยืนยันว่าอีเมลนี้เป็นของคุณ', 'ยืนยันอีเมลใหม่']
-    }[v.type] || ['✅', 'ยืนยันอีเมล', 'กดปุ่มด้านล่างเพื่อยืนยันอีเมลและเริ่มใช้งาน TripBuddy', 'ยืนยันอีเมล'];
+    }[v.type] || ['✅', 'อีกขั้นเดียว ยังไม่เสร็จ', 'กดปุ่ม "ยืนยันอีเมล" ด้านล่าง แล้วระบบจะพาเข้าแอปให้เอง', 'ยืนยันอีเมล'];
     container.innerHTML = `
       <div class="card glass empty-state auth-card" style="max-width:520px;margin:40px auto;">
         <div style="font-size:2.4rem;">${txt[0]}</div>
@@ -978,10 +978,32 @@
       email = found;
     }
     const { error } = await state.sb.auth.signInWithPassword({ email, password: String(password) });
-    if (error) { toast('เข้าสู่ระบบไม่สำเร็จ: ' + authErrorText(error)); return false; }
+    if (error) {
+      if (/email not confirmed/i.test(error.message || '') || error.code === 'email_not_confirmed') { openResendConfirm(email); return false; }
+      toast('เข้าสู่ระบบไม่สำเร็จ: ' + authErrorText(error)); return false;
+    }
     toast('เข้าสู่ระบบสำเร็จ');
     await runAfterLogin();
     return true;
+  }
+
+  function openResendConfirm(email) {
+    const masked = String(email).replace(/^(.{2}).*(@.*)$/, '$1•••$2');
+    openModal('ยังไม่ได้ยืนยันอีเมล', `
+      <p style="margin:0 0 10px;">บัญชีนี้ยังไม่ได้ยืนยันอีเมล <b>${esc(masked)}</b></p>
+      <p class="hint" style="margin:0 0 14px;">เปิดอีเมลจาก TripBuddy กดลิงก์ แล้ว<b>กดปุ่ม "ยืนยันอีเมล" ในหน้าที่เปิดขึ้นมา</b> (ดูในโฟลเดอร์สแปม/อีเมลขยะด้วย)</p>
+      <div class="auth-row" style="gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="btn-resend-confirm">📨 ส่งอีเมลยืนยันอีกครั้ง</button>
+      </div>
+      <p class="hint" id="resend-msg" style="margin-top:10px;"></p>`);
+    const btn = $('#btn-resend-confirm');
+    if (btn) btn.onclick = async () => {
+      btn.disabled = true; $('#resend-msg').textContent = 'กำลังส่ง...';
+      const { error } = await state.sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + '/' } });
+      if (error) { $('#resend-msg').textContent = 'ส่งไม่สำเร็จ: ' + authErrorText(error); btn.disabled = false; return; }
+      $('#resend-msg').textContent = 'ส่งแล้ว ตรวจกล่องอีเมล (ลิงก์ใหม่ใช้แทนลิงก์เดิม)';
+      btn.textContent = 'ส่งแล้ว ✓';
+    };
   }
 
   async function bootstrapAdmin(username, displayName, password, password2) {
@@ -1204,6 +1226,8 @@
         } else {
           state.loadedUserId = null;
           state.profile = null;
+          // หน้ายืนยันอีเมลเปิดอยู่ (ยังไม่ล็อกอิน) ห้ามทับด้วยหน้าเข้าสู่ระบบ ไม่งั้นผู้ใช้ไม่เห็นปุ่มยืนยัน
+          if (state._verifyOpen) return;
           renderTopBar();
           renderAuthGate();
         }
