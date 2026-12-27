@@ -1281,7 +1281,9 @@ html[data-tb-lite] *, html[data-tb-lite] *::before, html[data-tb-lite] *::after 
   .tb-fab { bottom: calc(var(--mobile-nav-height, 74px) + 22px + env(safe-area-inset-bottom, 0px)) !important; }
 }
 @media (display-mode: standalone) {
-  body { padding-top: env(safe-area-inset-top, 0px); -webkit-user-select: none; user-select: none; overscroll-behavior-y: none; }
+  /* overscroll-behavior ต้องอยู่ที่ html (ตัวเลื่อนหลัก) — ใส่ที่ body ทำให้เลื่อนหน้าไม่ได้ในแอปที่ติดตั้ง */
+  html { overscroll-behavior-y: none; }
+  body { padding-top: env(safe-area-inset-top, 0px); -webkit-user-select: none; user-select: none; }
   input, textarea, [contenteditable], .it-title, .ss-s, .exp-note { -webkit-user-select: text; user-select: text; }
 }
 .ins-banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0 0 16px; }
