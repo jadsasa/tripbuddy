@@ -231,7 +231,13 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     f.elements.activity.value='กินข้าว'; f.querySelector('input[value="food"]').checked = true; f.elements.location.value='น่าน'; f.elements.link_url.value='ftp://bad';
     f.dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(40);
     r.badLinkBlocked = !calls.ops.some(o=>o.table==='trip_itinerary');
-    f.elements.link_url.value='https://ok.test'; f.elements.booking_ref.value='R1';
+    f.elements.link_url.value='https://ok.test';
+    f.elements.time_start.value='08:44'; f.elements.time_end.value='08:30';
+    f.dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(40);
+    r.badTimeBlocked = !calls.ops.some(o=>o.table==='trip_itinerary');
+    f.elements.time_start.value='09:00'; f.elements.time_end.value='09:30';
+    f.elements.time_start.dispatchEvent(new w.Event('change')); f.elements.time_start.value='10:00'; f.elements.time_start.dispatchEvent(new w.Event('change'));
+    r.endShifted = f.elements.time_end.value; f.elements.booking_ref.value='R1';
     f.dispatchEvent(new w.Event('submit',{cancelable:true})); await sleep(80);
     const op = calls.ops.find(o=>o.table==='trip_itinerary'&&o.op==='insert'); r.insert = op && { kind: op.payload.kind, link: op.payload.link_url, ref: op.payload.booking_ref, idea: op.payload.is_idea, atts: op.payload.attachments };
     w.TripApp.openItineraryModal(null, true); await sleep(20);

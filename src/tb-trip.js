@@ -631,6 +631,7 @@
     const form = $('#it9-form');
     const syncWhen = () => { const on = form.elements.is_idea.checked; $$('.it9-when').forEach(el => { el.style.display = on ? 'none' : ''; }); };
     form.elements.is_idea.onchange = syncWhen; syncWhen();
+    linkTimeInputs(form.elements.time_start, form.elements.time_end);
     const drawAtts = () => {
       $('#it9-atts').innerHTML = atts.map((a, n) => `<span class="it-chip">${a.type === 'pdf' ? '📄' : '🖼️'} ${esc(a.name)} <button type="button" data-rm="${n}" style="border:none;background:none;cursor:pointer;color:var(--bad-text);font-weight:700;">✕</button></span>`).join('');
       $$('#it9-atts [data-rm]').forEach(b => { b.onclick = () => { atts.splice(Number(b.dataset.rm), 1); drawAtts(); }; });
@@ -655,6 +656,8 @@
       if (link && !safeUrl(link)) return toast('ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://');
       const date = isIdea ? (item?.day_date || trip.start_date || localDate()) : fd.get('day_date');
       if (!date) return toast('กรุณาเลือกวันที่');
+      const tErr = isIdea ? '' : timeRangeError(fd.get('time_start'), fd.get('time_end'));
+      if (tErr) return toast(tErr);
       const payload = {
         trip_id: trip.id,
         kind: fd.get('kind') || 'other',
@@ -688,6 +691,28 @@
     };
   }
 
+  // คู่เวลาเริ่ม-สิ้นสุด: เลื่อนเวลาสิ้นสุดตามเวลาเริ่ม และกันไม่ให้สิ้นสุดก่อนเริ่ม
+  const toMin = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+  const fromMin = (n) => { n = Math.max(0, Math.min(23 * 60 + 59, n)); return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); };
+  function timeRangeError(start, end) {
+    const a = toMin(start), b = toMin(end);
+    return (a != null && b != null && b <= a) ? 'เวลาสิ้นสุดต้องหลังเวลาเริ่ม' : '';
+  }
+  function linkTimeInputs(startEl, endEl) {
+    if (!startEl || !endEl) return;
+    let prev = toMin(startEl.value);
+    const syncMin = () => { endEl.min = startEl.value || ''; };
+    startEl.addEventListener('change', () => {
+      const now = toMin(startEl.value), end = toMin(endEl.value);
+      if (now != null && end != null) {
+        const dur = (prev != null && end > prev) ? end - prev : 30;
+        if (end <= now || prev != null) endEl.value = fromMin(now + dur);
+      }
+      prev = now; syncMin();
+    });
+    syncMin();
+  }
+
   function openMoveModal(id, asSchedule) {
     const i = state.itinerary.find(x => x.id === id);
     const trip = currentTrip();
@@ -703,9 +728,12 @@
           <button type="submit" class="btn btn-primary">บันทึก</button>
         </div>
       </form>`);
+    linkTimeInputs($('#mv-form').elements.s, $('#mv-form').elements.e);
     $('#mv-form').onsubmit = async (e) => {
       e.preventDefault();
       const f = e.target.elements;
+      const tErr = timeRangeError(f.s.value, f.e.value);
+      if (tErr) return toast(tErr);
       const upd = { day_date: f.d.value, time_start: f.s.value || '', time_end: f.e.value || '', is_idea: false, updated_by: getActor(), updated_at: new Date().toISOString() };
       const { data, error } = await state.sb.from('trip_itinerary').update(upd).eq('id', id).select('id');
       if (error || !data?.length) return toast('บันทึกไม่สำเร็จ: ' + authErrorText(error || 'row-level security'));
