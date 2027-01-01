@@ -181,7 +181,7 @@
     }
     const when = s.check_in ? `${nightNo}${short(s.check_in)} → ${short(addDays(s.check_in, n))} (${n} คืน) • เข้า ${esc(s.check_in_time || '14:00')} ออก ${esc(s.check_out_time || '12:00')}` : 'ยังไม่ได้เลือกวัน';
     const rooms = (Array.isArray(s.rooms) ? s.rooms : []).filter(r => (r.members || []).length);
-    const roomTxt = rooms.map(r => `${esc(r.name || 'ห้อง')}: ${(r.members || []).map(id => esc(state.members.find(m => m.id === id)?.name || '?')).join(', ')}`).join(' • ');
+    const roomTxt = rooms.map(r => `${esc(r.name || 'ห้อง')}${r.price != null && r.price !== '' ? ` (${fmtMoney(r.price)}/คืน)` : ''}: ${(r.members || []).map(id => esc(state.members.find(m => m.id === id)?.name || '?')).join(', ')}`).join(' • ');
     const votes = Array.isArray(s.votes) ? s.votes : [];
     const myVote = state.user && votes.includes(state.user.id);
     const link = safeUrl(s.link_url);
@@ -199,7 +199,7 @@
       <div class="st-chips">
         <span class="st-chip">${k[1]}</span>
         ${s.booked_via ? `<span class="st-chip">จองผ่าน ${esc(s.booked_via)}</span>` : ''}
-        ${s.price != null ? `<span class="st-chip">💵 ${fmtMoney(s.price)}${n > 1 ? ` (คืนละ ${fmtMoney(s.price / n)})` : ''}</span>` : ''}
+        ${s.price != null ? `<span class="st-chip">💵 ${fmtMoney(s.price)}${roomPriced(s) ? ` (${rooms.length} ห้อง${n > 1 ? ` × ${n} คืน` : ''})` : n > 1 ? ` (คืนละ ${fmtMoney(s.price / n)})` : ''}</span>` : ''}
         ${s.booking_ref ? `<button type="button" class="st-chip" data-ref="${esc(s.booking_ref)}" onclick="window.TripApp.copyText(this.dataset.ref)">🎫 ${esc(s.booking_ref)}</button>` : ''}
         ${(Array.isArray(s.amenities) ? s.amenities : []).map(a => AMEN[a] ? `<span class="st-chip">${AMEN[a]}</span>` : '').join('')}
         ${atts.map((a, i) => `<button type="button" class="st-chip" data-att="${esc(a.v)}" onclick="window.TripApp.openAttachment(this.dataset.att)">${a.type === 'pdf' ? '📄' : '🖼️'} ${esc(a.name || 'ใบจอง ' + (i + 1))}</button>`).join('')}
@@ -219,6 +219,9 @@
       </div>
     </div>`;
   }
+
+  // มีราคาแยกรายห้อง (ต่อคืน) อย่างน้อย 1 ห้อง → ราคารวม = ผลรวมราคาห้อง × จำนวนคืน
+  function roomPriced(s) { return Array.isArray(s.rooms) && s.rooms.some(r => r && r.price != null && r.price !== ''); }
 
   function renderStays(container) {
     const trip = currentTrip();
@@ -331,7 +334,7 @@
             <button type="button" class="btn btn-glass btn-sm" id="st-room-add">+ เพิ่มห้อง</button>
             <button type="button" class="btn btn-glass btn-sm" id="st-room-all">ทุกคนห้องเดียว</button>
           </div></div>`}
-        <div class="field"><label>ราคารวมทั้งหมด (บาท)</label><input class="input" name="price" type="number" inputmode="decimal" min="0" step="0.01" value="${s?.price ?? ''}" placeholder="ไม่ใส่ก็ได้" /></div>
+        <div class="field"><label id="st-price-lbl">ราคารวมทั้งหมด (บาท)</label><input class="input" name="price" type="number" inputmode="decimal" min="0" step="0.01" value="${s?.price ?? ''}" placeholder="ไม่ใส่ก็ได้" /><div class="hint" id="st-price-hint" style="margin-top:4px;"></div></div>
         <div class="field"><label>เลขการจอง</label><input class="input" name="booking_ref" value="${esc(s?.booking_ref || '')}" placeholder="ไม่ใส่ก็ได้" /></div>
         <details class="st-more form-full" ${s && (s.phone || s.line_id || s.link_url || s.location || s.notes || atts.length) ? 'open' : ''}>
           <summary>➕ ข้อมูลติดต่อ ลิงก์ ใบจอง (ไม่ใส่ก็ได้)</summary>
@@ -356,9 +359,25 @@
     const form = $('#st-form');
     const dateInput = form.elements.check_in;
     let nights = n0;
+    const recalcPrice = () => {
+      const inp = form.elements.price; if (!inp) return;
+      const priced = rooms.filter(r => r.price != null && r.price !== '');
+      if (!priced.length) {
+        inp.readOnly = false; $('#st-price-lbl').textContent = 'ราคารวมทั้งหมด (บาท)';
+        $('#st-price-hint').textContent = rooms.length ? 'หรือใส่ราคาต่อคืนในแต่ละห้องด้านบน แอปจะรวมให้' : '';
+        return;
+      }
+      const perNight = priced.reduce((a, r) => a + Number(r.price || 0), 0);
+      const tot = Math.round(perNight * nights * 100) / 100;
+      inp.value = tot; inp.readOnly = true;
+      $('#st-price-lbl').textContent = 'ราคารวม (คำนวณจากห้อง)';
+      $('#st-price-hint').textContent = `${priced.map(r => fmtMoney(r.price)).join(' + ')} = ${fmtMoney(perNight)}/คืน × ${nights} คืน`
+        + (priced.length < rooms.length ? ` • ${rooms.length - priced.length} ห้องยังไม่ใส่ราคา` : '');
+    };
     const sum = () => {
       const d = dateInput.value;
       $('#st-sum').textContent = d ? `เข้า ${short(d)} → ออก ${short(addDays(d, nights))} • ${nights} คืน` : 'เลือกวันเช็กอินก่อน';
+      recalcPrice();
     };
     bindPick(form, (name, v) => {
       if (name === 'day') { dateInput.value = v; sum(); }
@@ -371,9 +390,14 @@
       const box = $('#st-rooms'); if (!box) return;
       box.innerHTML = rooms.length ? rooms.map((r, i) => `<div class="st-room">
           <div class="st-room-head"><span>🛏️ ${esc(r.name || 'ห้อง ' + (i + 1))}</span><button type="button" class="btn btn-danger-soft btn-sm" data-rm="${i}">ลบห้อง</button></div>
+          <div class="st-room-price"><span>💵 ราคาต่อคืน</span><input class="input" type="number" inputmode="decimal" min="0" step="0.01" data-rprice="${i}" value="${r.price ?? ''}" placeholder="บาท (ไม่ใส่ก็ได้)" /></div>
           <div class="pick">${active.map(m => `<button type="button" class="${(r.members || []).includes(m.id) ? 'on' : ''}" data-room="${i}" data-mid="${m.id}">${esc(m.name)}</button>`).join('')}</div>
         </div>`).join('') : '<div class="hint">ยังไม่ได้จัดห้อง (ไม่จัดก็ได้)</div>';
       box.querySelectorAll('[data-rm]').forEach(b => { b.onclick = () => { rooms.splice(Number(b.dataset.rm), 1); drawRooms(); }; });
+      box.querySelectorAll('[data-rprice]').forEach(inp => {
+        inp.oninput = () => { const v = inp.value.trim(); const r = rooms[Number(inp.dataset.rprice)]; if (v === '') delete r.price; else r.price = Math.max(0, Number(v)); recalcPrice(); };
+      });
+      recalcPrice();
       box.querySelectorAll('[data-room]').forEach(b => {
         b.onclick = () => {
           const r = rooms[Number(b.dataset.room)];
@@ -386,7 +410,7 @@
     };
     if ($('#st-room-add')) {
       $('#st-room-add').onclick = () => { rooms.push({ name: 'ห้อง ' + (rooms.length + 1), members: [] }); drawRooms(); };
-      $('#st-room-all').onclick = () => { rooms = [{ name: 'ห้อง 1', members: active.map(m => m.id) }]; drawRooms(); };
+      $('#st-room-all').onclick = () => { const p0 = rooms[0]?.price; rooms = [{ name: 'ห้อง 1', members: active.map(m => m.id), ...(p0 != null ? { price: p0 } : {}) }]; drawRooms(); };
       drawRooms();
     }
 
@@ -427,7 +451,7 @@
         check_out_time: picked('tout') || '12:00',
         booked_via: picked('via') || '',
         amenities: pickedAll('amen'),
-        rooms: isOpt ? (s?.rooms || []) : rooms.filter(r => (r.members || []).length || rooms.length === 1),
+        rooms: isOpt ? (s?.rooms || []) : rooms.filter(r => (r.members || []).length || (r.price != null && r.price !== '') || rooms.length === 1),
         price: priceRaw === '' ? null : Math.max(0, Number(priceRaw)),
         booking_ref: f.booking_ref.value.trim(),
         phone: f.phone.value.trim(),
