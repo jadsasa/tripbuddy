@@ -49,7 +49,7 @@ async function scenario(name, cfg, fn) {
   w.fetch = cfg.fetch || (async()=>({ok:false}));
   w.supabase = { createClient: () => client };
   w.eval(fs.readFileSync('icons.js','utf8'));
-  for (const f of ['tb-theme-boot.js','tb-core.js','tb-account.js','tb-trip.js','tb-stays.js','tb-theme.js','tb-summary.js']) { const s = w.document.createElement('script'); s.textContent = fs.readFileSync(f,'utf8'); w.document.head.appendChild(s); }
+  for (const f of ['tb-util.js','tb-theme-boot.js','tb-core.js','tb-render.js','tb-forms.js','tb-api.js','tb-account.js','tb-overview.js','tb-itinerary.js','tb-extras.js','tb-stays.js','tb-theme.js','tb-summary.js']) { const s = w.document.createElement('script'); s.textContent = fs.readFileSync(f,'utf8'); w.document.head.appendChild(s); }
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   await sleep(250);
   let out;
@@ -890,5 +890,16 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
   await scenario('SM2 summary split off, not owner', (() => { const c = v11(); c.tables.trip_trips = [{ ...c.tables.trip_trips[0], created_by: 'U9', split_enabled: false }]; return c; })(), async (w) => {
     const d = w.document; await sleep(600); w.TripApp.closeModal(); w.TripApp.setTab('expenses'); await sleep(40);
     const c = d.querySelector('#tab-content .sm-card'); return { line: c && c.querySelector('.sm-line').textContent.trim(), hasBaht: c ? /ใช้จ่ายทั้งทริป/.test(c.textContent) : null, box: c && c.querySelector('.sm-box')?.textContent.trim() };
+  });
+  await scenario('FC1 renderAll keeps focus + scroll', v11(), async (w) => {
+    const d = w.document; await sleep(600); w.TripApp.closeModal(); w.TripApp.setTab('expenses'); await sleep(40);
+    const inp = d.getElementById('exp-search'); inp.focus(); inp.value = 'ab'; inp.setSelectionRange(2, 2);
+    w.renderAll(); await sleep(20);
+    const a = d.activeElement; return { sameField: a && a.id === 'exp-search', caret: a && a.selectionStart };
+  });
+  await scenario('AH1 server-hidden amounts via rpc', (() => { const c = v11(); const ex = c.tables.trip_expenses; c.rpc = { ...(c.rpc || {}), trip_expenses_visible: { data: ex.map((e, i) => i === 0 ? { ...e, amount: null, amount_base: null, bill_image_url: null, amount_hidden: true } : { ...e, amount_hidden: false }), error: null }, trip_logs_visible: { data: [], error: null } }; return c; })(), async (w, calls) => {
+    const d = w.document; await sleep(600); w.TripApp.closeModal(); w.TripApp.setTab('expenses'); await sleep(40);
+    const txt = d.getElementById('tab-content').textContent;
+    return { usedRpc: calls.rpc.some(x => x[0] === 'trip_expenses_visible'), hiddenShown: /ซ่อน/.test(txt), nan: /NaN/.test(txt) };
   });
 })();
