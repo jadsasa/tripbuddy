@@ -1,12 +1,6 @@
--- Phase 1: สิทธิ์และบัญชี (TripBuddy) — ย้อนกลับด้วย 20261223_phase1_permissions_rollback.sql
--- ข้อ 1,2,4,5,7,8,9 + จำกัด 20 ทริปทุกคน
-
--- ===== ข้อ 7/8: ตัดสิทธิ์พิเศษของผู้ดูแลระบบออกจากฟังก์ชันของทริป =====
+-- migration 20261223145601 phase1_permissions_email (ดึงจากฐานข้อมูลจริง supabase_migrations.schema_migrations)
 CREATE OR REPLACE FUNCTION public.create_trip_invite(p_trip_id uuid, p_access text DEFAULT 'member'::text, p_days integer DEFAULT 7, p_max_uses integer DEFAULT NULL::integer)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
+ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $function$
 declare v public.trip_invites;
 begin
@@ -26,10 +20,7 @@ begin
 end $function$;
 
 CREATE OR REPLACE FUNCTION public.revoke_trip_invite(p_invite_id uuid)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $function$
 declare v_trip uuid;
 begin
@@ -43,9 +34,7 @@ end $function$;
 
 CREATE OR REPLACE FUNCTION public.list_addable_users(p_trip_id uuid)
  RETURNS TABLE(id uuid, username text, display_name text)
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'public'
+ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public'
 AS $function$
 begin
   if auth.uid() is null then raise exception 'not_authenticated'; end if;
@@ -63,9 +52,7 @@ end $function$;
 
 CREATE OR REPLACE FUNCTION public.list_pickable_users()
  RETURNS TABLE(id uuid, username text, display_name text)
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'public'
+ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public'
 AS $function$
 begin
   if auth.uid() is null then raise exception 'not_authenticated'; end if;
@@ -79,10 +66,7 @@ begin
 end $function$;
 
 CREATE OR REPLACE FUNCTION public.remove_trip_member(p_trip_id uuid, p_member_id uuid)
- RETURNS text
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
+ RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $function$
 begin
   if auth.uid() is null then raise exception 'not_authenticated'; end if;
@@ -91,10 +75,7 @@ begin
 end $function$;
 
 CREATE OR REPLACE FUNCTION public.set_trip_member_access(p_trip_id uuid, p_user_id uuid, p_role text)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $function$
 declare v_name text;
 begin
@@ -109,10 +90,7 @@ begin
 end $function$;
 
 CREATE OR REPLACE FUNCTION public.transfer_trip_ownership(p_trip_id uuid, p_new_owner uuid)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $function$
 declare v_name text;
 begin
@@ -128,10 +106,7 @@ begin
 end $function$;
 
 CREATE OR REPLACE FUNCTION public.enforce_trip_limit()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
+ RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $function$
 begin
   if auth.uid() is not null
@@ -142,10 +117,7 @@ begin
 end $function$;
 
 CREATE OR REPLACE FUNCTION public.add_users_to_trip(p_trip_id uuid, p_user_ids uuid[], p_access text DEFAULT 'member'::text)
- RETURNS integer
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
+ RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $function$
 declare u uuid; n int := 0; v_names text := '';
 begin
@@ -154,7 +126,6 @@ begin
   if p_access not in ('member','viewer') then raise exception 'invalid_role'; end if;
   if not exists (select 1 from public.trip_trips where id = p_trip_id) then raise exception 'trip_not_found'; end if;
   foreach u in array coalesce(p_user_ids, '{}') loop
-    -- เพิ่มได้เฉพาะคนที่เคยร่วมทริปกับหัวหน้าทริปมาก่อน คนอื่นต้องเข้าผ่านลิงก์เชิญ
     if exists (select 1 from public.profiles where id = u and is_active)
        and exists (select 1 from public.trip_memberships a join public.trip_memberships b on a.trip_id = b.trip_id
                    where a.user_id = auth.uid() and b.user_id = u) then
@@ -171,15 +142,11 @@ begin
 end $function$;
 
 drop policy if exists trip_invites_select on public.trip_invites;
-create policy trip_invites_select on public.trip_invites for select to authenticated
-  using (public.is_trip_owner(trip_id));
+create policy trip_invites_select on public.trip_invites for select to authenticated using (public.is_trip_owner(trip_id));
 
--- ฟังก์ชันจัดการทริปของผู้ดูแลระบบ: ปิด (ข้อ 7) / สร้างบัญชีให้คนอื่น: ปิด (ข้อ 5)
 revoke execute on function public.admin_add_user_to_trip(uuid, uuid) from authenticated;
 revoke execute on function public.admin_remove_user_from_trip(uuid, uuid) from authenticated;
 revoke execute on function public.admin_create_local_user(text, text, text) from authenticated;
-
--- ===== ข้อ 1: สมัครด้วยอีเมลเท่านั้น =====
 revoke execute on function public.self_signup_local(text, text, text) from anon, authenticated;
 
 create or replace function public.username_available(p_username text) returns boolean
@@ -190,7 +157,6 @@ $$;
 revoke all on function public.username_available(text) from public;
 grant execute on function public.username_available(text) to anon, authenticated;
 
--- สมัครด้วยอีเมล: ใช้ชื่อผู้ใช้ที่ผู้สมัครตั้ง (ถ้าซ้ำ → สมัครไม่สำเร็จ)
 create or replace function public.handle_auth_signup() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare v_uname text; v_display text; v_want text;
@@ -211,7 +177,6 @@ begin
   return new;
 end $$;
 
--- ===== ข้อ 2: ล็อกอินด้วยชื่อผู้ใช้ โดยไม่เปิดเผยอีเมล =====
 create table if not exists public.login_attempts (
   username text primary key,
   fails int not null default 0,
@@ -220,7 +185,6 @@ create table if not exists public.login_attempts (
 );
 alter table public.login_attempts enable row level security;
 
--- คืนอีเมลให้เฉพาะคนที่ใส่รหัสผ่านถูก (ผิดเกิน 10 ครั้ง ล็อก 15 นาที)
 create or replace function public.login_lookup(p_username text, p_password text) returns text
 language plpgsql security definer set search_path = public, auth, extensions as $$
 declare v_u text := lower(trim(coalesce(p_username, ''))); v_email text; v_hash text; a public.login_attempts;
@@ -245,7 +209,6 @@ end $$;
 revoke all on function public.login_lookup(text, text) from public;
 grant execute on function public.login_lookup(text, text) to anon, authenticated;
 
--- ===== ระยะที่ 2 (ก): ตรวจรหัสผ่านปัจจุบันก่อนเปลี่ยนอีเมล =====
 create or replace function public.verify_my_password(p_password text) returns boolean
 language plpgsql security definer set search_path = public, auth, extensions as $$
 declare v_hash text; v_u text;
@@ -263,7 +226,6 @@ end $$;
 revoke all on function public.verify_my_password(text) from public, anon;
 grant execute on function public.verify_my_password(text) to authenticated;
 
--- ===== จำกัด 20 ทริปทุกคน + ช่องทางติดต่อผู้ดูแลระบบ =====
 insert into public.app_settings(key, value) values ('admin_contact', '""'::jsonb) on conflict (key) do nothing;
 create or replace function public.get_signup_settings() returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -282,7 +244,6 @@ end $$;
 revoke all on function public.admin_set_admin_contact(text) from public, anon;
 grant execute on function public.admin_set_admin_contact(text) to authenticated;
 
--- ===== ข้อ 9: viewer อ่านไฟล์ได้ แต่อัปโหลด/แก้/ลบไม่ได้ =====
 create or replace function public.can_write_asset(p_name text) returns boolean
 language plpgsql stable set search_path = public, storage as $$
 declare v uuid;
@@ -303,4 +264,4 @@ create policy trip_assets_update on storage.objects for update to authenticated
 drop policy if exists trip_assets_delete on storage.objects;
 create policy trip_assets_delete on storage.objects for delete to authenticated
   using (bucket_id = 'trip-assets' and public.can_write_asset(name)
-         and (owner = auth.uid() or public.is_trip_owner(((storage.foldername(name))[1])::uuid)));
+         and (owner = auth.uid() or public.is_trip_owner(((storage.foldername(name))[1])::uuid)));;

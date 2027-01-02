@@ -1,5 +1,4 @@
--- โควตาทริปต่อคน: เริ่ม 20, กดขยายเองได้ 1 ครั้งเป็น 40, เกิน 40 ส่งคำขอให้ผู้ดูแลระบบอนุมัติ (+20)
--- ย้อนกลับด้วย 20261223_trip_quota_rollback.sql
+-- migration 20261223155322 trip_quota_expand_request (ดึงจากฐานข้อมูลจริง supabase_migrations.schema_migrations)
 alter table public.profiles add column if not exists trip_quota int not null default 20;
 alter table public.profiles drop constraint if exists profiles_trip_quota_chk;
 alter table public.profiles add constraint profiles_trip_quota_chk check (trip_quota between 1 and 1000);
@@ -43,7 +42,6 @@ $$;
 revoke all on function public.get_my_trip_quota() from public, anon;
 grant execute on function public.get_my_trip_quota() to authenticated;
 
--- ขยายเองได้ครั้งเดียว: 20 -> 40 (เมื่อใช้ครบ 20 แล้ว)
 create or replace function public.expand_my_trip_quota() returns int
 language plpgsql security definer set search_path = public as $$
 declare v_q int; v_n int;
@@ -59,7 +57,6 @@ end $$;
 revoke all on function public.expand_my_trip_quota() from public, anon;
 grant execute on function public.expand_my_trip_quota() to authenticated;
 
--- เกิน 40: ส่งคำขอ (ได้ทีละ 1 คำขอ)
 create or replace function public.request_trip_quota(p_note text default '') returns uuid
 language plpgsql security definer set search_path = public as $$
 declare v_q int; v_n int; v_id uuid;
@@ -77,7 +74,6 @@ end $$;
 revoke all on function public.request_trip_quota(text) from public, anon;
 grant execute on function public.request_trip_quota(text) to authenticated;
 
--- ผู้ดูแลระบบ: ดู/อนุมัติคำขอ (แก้ได้เฉพาะโควตาทริป)
 create or replace function public.admin_list_quota_requests() returns table(id uuid, username text, display_name text, quota_at int, trip_count int, note text, created_at timestamptz)
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -109,4 +105,4 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object('signup_enabled', public._signup_enabled(),
     'admin_contact', coalesce((select value #>> '{}' from public.app_settings where key = 'admin_contact'), ''),
     'trip_limit', 20, 'app_email', 'tripbuddy@jjandm.com');
-$$;
+$$;;

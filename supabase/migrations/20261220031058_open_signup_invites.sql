@@ -1,6 +1,4 @@
--- เปิดให้สมัครเอง (อีเมล+ยืนยัน หรือ ชื่อผู้ใช้+รหัสผ่าน), ลิงก์เชิญเข้าทริป, จำกัดทริปต่อคน, สวิตช์ Admin
-
--- 1) การตั้งค่าระบบ
+-- migration 20261220031058 open_signup_invites (ดึงจากฐานข้อมูลจริง supabase_migrations.schema_migrations)
 create table if not exists public.app_settings (
   key text primary key,
   value jsonb not null,
@@ -33,10 +31,8 @@ end $$;
 revoke all on function public.admin_set_signup_enabled(boolean) from public, anon;
 grant execute on function public.admin_set_signup_enabled(boolean) to authenticated;
 
--- 2) ที่มาของบัญชี
 alter table public.profiles add column if not exists signup_source text not null default 'admin';
 
--- 3) ตัวกันการสมัคร: ผ่านเมื่อเป็นงานของ RPC หรือเปิดการสมัครอยู่ (ไม่ให้สมัครด้วยโดเมนภายใน)
 create or replace function public.block_open_signup() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -54,7 +50,6 @@ begin
 end $$;
 revoke all on function public.block_open_signup() from public, anon, authenticated;
 
--- 4) สร้าง profile ให้ผู้ที่สมัครด้วยอีเมล
 create or replace function public._unique_username(p_base text) returns text
 language plpgsql security definer set search_path = public as $$
 declare v_base text; v_try text; i int := 0;
@@ -90,7 +85,6 @@ drop trigger if exists trg_handle_auth_signup on auth.users;
 create trigger trg_handle_auth_signup after insert on auth.users
   for each row execute function public.handle_auth_signup();
 
--- 5) สมัครด้วยชื่อผู้ใช้ + รหัสผ่าน
 create or replace function public.self_signup_local(p_username text, p_password text, p_display_name text default '')
 returns jsonb
 language plpgsql security definer set search_path = public, auth, extensions as $$
@@ -129,7 +123,6 @@ end $$;
 revoke all on function public.self_signup_local(text, text, text) from public;
 grant execute on function public.self_signup_local(text, text, text) to anon, authenticated;
 
--- 6) จำกัดจำนวนทริปที่สร้างได้ต่อคน (Admin ไม่จำกัด)
 create or replace function public.enforce_trip_limit() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -144,7 +137,6 @@ drop trigger if exists trg_enforce_trip_limit on public.trip_trips;
 create trigger trg_enforce_trip_limit before insert on public.trip_trips
   for each row execute function public.enforce_trip_limit();
 
--- 7) รายชื่อที่เลือกเพิ่มได้: Admin เห็นทุกคน, คนทั่วไปเห็นเฉพาะคนที่เคยร่วมทริปด้วย
 create or replace function public.list_addable_users(p_trip_id uuid)
 returns table(id uuid, username text, display_name text)
 language plpgsql stable security definer set search_path = public as $$
@@ -176,7 +168,6 @@ begin
     order by 3;
 end $$;
 
--- 8) ลิงก์เชิญ
 create table if not exists public.trip_invites (
   id uuid primary key default gen_random_uuid(),
   trip_id uuid not null references public.trip_trips(id) on delete cascade,
@@ -283,4 +274,4 @@ begin
   return jsonb_build_object('status', 'joined', 'trip_id', v.trip_id);
 end $$;
 revoke all on function public.accept_trip_invite(text) from public, anon;
-grant execute on function public.accept_trip_invite(text) to authenticated;
+grant execute on function public.accept_trip_invite(text) to authenticated;;

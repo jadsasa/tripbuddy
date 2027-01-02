@@ -1,4 +1,5 @@
 {
+  "buildCommand": "node scripts/stamp-version.js",
   "outputDirectory": "src",
   "headers": [
     {
