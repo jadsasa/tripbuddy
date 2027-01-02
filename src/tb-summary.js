@@ -42,46 +42,81 @@
     if (!plans.length && !ideas) return '';
     const t = today();
     const s = trip.start_date, e = trip.end_date;
-    const during = s && e && t >= s && t <= e;
-    const before = s && t < s;
-    const day = during ? t : (before ? s : (plans.map(p => p.day_date).sort()[0] || t));
-    const list = plans.filter(p => p.day_date === day).sort((a, b) => String(a.time_start || '99').localeCompare(String(b.time_start || '99')));
+    const lastPlan = plans.map(p => p.day_date).sort().pop();
+    const mode = s && t < s ? 'before' : (e || lastPlan) && t > (e || lastPlan) ? 'after' : 'during';
+    const byTime = (a, b) => `${a.day_date} ${a.time_start || '99'}`.localeCompare(`${b.day_date} ${b.time_start || '99'}`);
+    const ideaBtn = ideas ? `<button type="button" class="sm-pill" onclick="document.getElementById('it-ideas')?.scrollIntoView({behavior:'smooth'})">💡 ${ideas} ไอเดียยังไม่ลงตาราง</button>` : '';
+    const vis = (x) => !window.tbAmountHidden(x);
+    const canMoney = !window.tbSplitOff() || window.tbCanSeeAllBills();
+    const sumSpent = (f) => state.expenses.filter(x => f(x) && vis(x)).reduce((a, x) => a + Number(x.amount_base || 0), 0);
+
+    // ---- ทริปจบแล้ว: สรุปทั้งทริป (ไม่มีปุ่มนำทาง) ----
+    if (mode === 'after') {
+      const done = plans.filter(p => p.done).length;
+      const days = [...new Set(plans.map(p => p.day_date))].sort();
+      const nDays = s && e ? TBU.daysBetween(s, e) + 1 : days.length;
+      const dots = days.map(d => { const l = plans.filter(p => p.day_date === d); const ok = l.every(p => p.done);
+        return `<div class="sm-dot ${ok ? 'done' : 'part'}" title="${esc(shortD(d))}: ทำแล้ว ${l.filter(p => p.done).length}/${l.length}"><i></i><span>${esc(shortD(d))}</span></div>`; }).join('');
+      const nights = state.stays.filter(x => x.status !== 'option' && x.check_in).reduce((a, x) => a + (x.nights || 1), 0);
+      const body = `
+        <div class="sm-row">
+          ${donut([{ v: plans.length ? done / plans.length : 0, c: '#22c55e' }], `${done}/${plans.length}`, 'ทำแล้ว', 92, 13)}
+          <div class="sm-next">
+            <span class="sm-muted">${s && e ? `${esc(shortD(s))} – ${esc(shortD(e))}` : ''}</span>
+            <strong>ทริปจบแล้ว • ${nDays} วัน</strong>
+            <span class="sm-muted">ทำไป ${done} จาก ${plans.length} กิจกรรม${plans.length - done ? ` • ไม่ได้ทำ ${plans.length - done}` : ''}</span>
+          </div>
+        </div>
+        ${days.length ? `<div class="sm-dots">${dots}</div>` : ''}
+        <div class="sm-foot"><span>${nights ? `🛏️ พักทั้งหมด ${nights} คืน` : ''}</span><span>${canMoney ? `ใช้ไปทั้งทริป ${money(sumSpent(() => true))}` : ''}</span></div>
+        ${ideaBtn}`;
+      return card('itinerary', 'สรุปทั้งทริป', `ทริปจบแล้ว • ทำไป ${done}/${plans.length} กิจกรรม`, body);
+    }
+
+    // ---- ระหว่างเที่ยว (วันนี้) / ก่อนเที่ยว (วันแรก) ----
+    const day = mode === 'during' ? (plans.some(p => p.day_date === t) || !lastPlan ? t : (plans.map(p => p.day_date).sort().find(d => d >= t) || t)) : s;
+    const list = plans.filter(p => p.day_date === day).sort(byTime);
     const done = list.filter(p => p.done).length;
     const now = nowHM();
-    const next = during ? (list.find(p => !p.done && (!p.time_end || hm(p.time_end) > now)) || list.find(p => !p.done)) : list.find(p => !p.done) || list[0];
+    let next = mode === 'during' && day === t ? (list.find(p => !p.done && (!p.time_end || hm(p.time_end) > now)) || list.find(p => !p.done)) : list.find(p => !p.done);
+    let nextLabel = mode === 'during' ? (day === t ? 'ถัดไป' : shortD(day)) : `วันแรก • อีก ${TBU.daysBetween(t, s)} วัน`;
+    if (!next && mode === 'during') {   // วันนี้ทำครบแล้ว → กิจกรรมแรกของวันถัดไป
+      const later = plans.filter(p => p.day_date > day && !p.done).sort(byTime)[0];
+      if (later) { next = later; nextLabel = later.day_date === addD(day, 1) ? 'พรุ่งนี้' : shortD(later.day_date); }
+    }
     let when = '';
-    if (next && during && next.time_start) {
+    if (next && mode === 'during' && next.day_date === t && next.time_start) {
       const [h, m] = hm(next.time_start).split(':').map(Number), [nh, nm] = now.split(':').map(Number);
       const diff = h * 60 + m - (nh * 60 + nm);
       when = diff > 0 ? (diff >= 60 ? `อีก ${Math.floor(diff / 60)} ชม.${diff % 60 ? ' ' + (diff % 60) + ' นาที' : ''}` : `อีก ${diff} นาที`) : diff > -30 ? 'ตอนนี้' : 'เลยเวลาแล้ว';
     }
-    const dayLabel = during ? 'วันนี้' : before ? `วันแรก (อีก ${TBU.daysBetween(t, s)} วัน)` : shortD(day);
+    const dayWord = mode === 'during' && day === t ? 'วันนี้' : mode === 'before' ? 'วันแรก' : shortD(day);
     const stay = state.stays.find(x => x.status !== 'option' && x.check_in && x.check_in <= day && addD(x.check_in, x.nights || 1) > day);
-    const vis = (x) => !window.tbAmountHidden(x);
-    const canMoney = !window.tbSplitOff() || window.tbCanSeeAllBills();
-    const spent = state.expenses.filter(x => x.expense_date === day && vis(x)).reduce((a, x) => a + Number(x.amount_base || 0), 0);
+    const nightWord = mode === 'during' && day === t ? 'คืนนี้' : 'คืนแรก';
     const loc = next && (next.location || next.activity);
-    const nav = loc ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(loc)}` : '';
-    const dots = list.map(p => `<div class="sm-dot ${p.done ? 'done' : ''} ${next && p.id === next.id ? 'cur' : ''}" title="${esc(p.activity || '')}"><i></i><span>${esc(hm(p.time_start) || '•')}</span></div>`).join('');
-    const line = next ? `ถัดไป ${esc(hm(next.time_start))} ${esc(next.activity || '')} • ทำแล้ว ${done}/${list.length}` : (list.length ? `ทำครบ ${list.length} กิจกรรมแล้ว` : `${dayLabel} ยังไม่มีกิจกรรม`);
+    const nav = mode === 'during' && loc ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(loc)}` : '';
+    const dots = list.map(p => `<div class="sm-dot ${p.done ? 'done' : ''} ${next && !p.done && p.id === next.id ? 'cur' : ''}" title="${esc(p.activity || '')}"><i></i><span>${esc(hm(p.time_start) || '•')}</span></div>`).join('');
+    const allDone = list.length && done === list.length;
+    const line = next ? `${nextLabel} ${esc(hm(next.time_start))} ${esc(next.activity || '')} • ${dayWord}ทำแล้ว ${done}/${list.length}` : (allDone ? `${dayWord}ทำครบ ${list.length} กิจกรรมแล้ว` : `${dayWord}ยังไม่มีกิจกรรม`);
     const body = `
       <div class="sm-row">
-        ${donut([{ v: list.length ? done / list.length : 0, c: '#22c55e' }], `${done}/${list.length}`, 'ทำแล้ว', 92, 13)}
+        ${donut([{ v: list.length ? done / list.length : 0, c: '#22c55e' }], `${done}/${list.length}`, `${dayWord}ทำแล้ว`, 92, 13)}
         <div class="sm-next">
-          ${next ? `<span class="sm-muted">${during ? 'ถัดไป' : dayLabel}${when ? ' • ' + when : ''}</span>
+          ${allDone ? `<span class="sm-muted">${dayWord}ทำครบทุกกิจกรรมแล้ว 🎉</span>` : ''}
+          ${next ? `<span class="sm-muted">${nextLabel}${when ? ' • ' + when : ''}</span>
           <strong>${esc(hm(next.time_start))} ${esc(next.activity || '')}</strong>
-          ${next.location ? `<span class="sm-muted">📍 ${esc(next.location)}</span>` : ''}
+          ${next.location && !/^https?:/i.test(next.location) ? `<span class="sm-muted">📍 ${esc(next.location)}</span>` : ''}
           ${nav ? `<a class="btn btn-primary btn-sm" href="${esc(nav)}" target="_blank" rel="noopener">🧭 นำทาง</a>` : ''}`
-          : `<span class="sm-muted">${dayLabel}</span><strong>${list.length ? 'ทำครบทุกกิจกรรมแล้ว 🎉' : 'ยังไม่มีกิจกรรม'}</strong>`}
+          : `<strong>${allDone ? 'ไม่มีกิจกรรมที่เหลือ' : 'ยังไม่มีกิจกรรม'}</strong>`}
         </div>
       </div>
       ${list.length ? `<div class="sm-dots">${dots}</div>` : ''}
       <div class="sm-foot">
-        <span>${stay ? `🛏️ คืนนี้พัก ${esc(stay.name)}` : (trip.end_date && day < trip.end_date ? '🛏️ คืนนี้ยังไม่มีที่พัก' : '')}</span>
-        <span>${canMoney ? `ใช้ไป${during ? 'วันนี้' : ''} ${money(spent)}` : ''}</span>
+        <span>${stay ? `🛏️ ${nightWord}พัก ${esc(stay.name)}` : (e && day < e ? `🛏️ ${nightWord}ยังไม่มีที่พัก` : '')}</span>
+        <span>${canMoney && mode === 'during' ? `ใช้ไป${day === t ? 'วันนี้' : ''} ${money(sumSpent(x => x.expense_date === day))}` : ''}</span>
       </div>
-      ${ideas ? `<button type="button" class="sm-pill" onclick="document.getElementById('it-ideas')?.scrollIntoView({behavior:'smooth'})">💡 ${ideas} ไอเดียยังไม่ลงตาราง</button>` : ''}`;
-    return card('itinerary', dayLabel === 'วันนี้' ? 'วันนี้' : 'สรุปตาราง', line, body);
+      ${ideaBtn}`;
+    return card('itinerary', mode === 'during' && day === t ? 'วันนี้' : mode === 'before' ? 'ก่อนเที่ยว' : 'สรุปตาราง', line, body);
   }
 
   // ---------- ที่พัก ----------

@@ -1383,6 +1383,7 @@ html[data-tb-lite] *, html[data-tb-lite] *::before, html[data-tb-lite] *::after 
 .sm-dot { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; min-width: 0; }
 .sm-dot i { width: 14px; height: 14px; border-radius: 50%; background: rgba(var(--accent-rgb), .18); }
 .sm-dot.done i { background: #22c55e; }
+.sm-dot.part i { background: #f59e0b; }
 .sm-dot.cur i { background: var(--accent, #5b5ef0); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), .25); }
 .sm-dot span { font-size: .66rem; color: var(--text-muted); }
 .sm-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .8rem; color: var(--text-secondary); border-top: 1px solid rgba(var(--accent-rgb), .10); padding-top: 10px; }
