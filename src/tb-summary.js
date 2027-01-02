@@ -2,15 +2,12 @@
 // เคารพสิทธิ์ดูยอด: ปิดระบบหาร + ไม่ได้สิทธิ์เห็นบิลทั้งหมด → นับจำนวนบิลแทนยอดเงิน และเห็นยอดเฉพาะที่ตัวเองบันทึก
 'use strict';
 (function () {
-  const viewer = () => state.myRole === 'viewer';
+  const viewer = TBU.isViewer;
   const PAL = ['#5b5ef0', '#f59e0b', '#14b8a6', '#ec4899', '#8b5cf6', '#22c55e', '#0ea5e9', '#f97316'];
-  const pad = (n) => String(n).padStart(2, '0');
-  const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-  const nowHM = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-  const addD = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-  const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  const shortD = (iso) => { const d = new Date(iso + 'T00:00:00'); return `${d.getDate()} ${TH_M[d.getMonth()]}`; };
-  const hm = (t) => String(t || '').slice(0, 5);
+  const { pad, addDays: addD, nowHM, TH_M } = TBU;
+  const today = () => TBU.localDate();
+  const shortD = TBU.shortTH;
+  const hm = TBU.hm;
   const money = (n) => fmtMoney(Math.round(Number(n) || 0));
   const kShort = (n) => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(Math.round(n));
 
@@ -58,7 +55,7 @@
       const diff = h * 60 + m - (nh * 60 + nm);
       when = diff > 0 ? (diff >= 60 ? `อีก ${Math.floor(diff / 60)} ชม.${diff % 60 ? ' ' + (diff % 60) + ' นาที' : ''}` : `อีก ${diff} นาที`) : diff > -30 ? 'ตอนนี้' : 'เลยเวลาแล้ว';
     }
-    const dayLabel = during ? 'วันนี้' : before ? `วันแรก (อีก ${Math.round((new Date(s + 'T00:00:00') - new Date(t + 'T00:00:00')) / 86400000)} วัน)` : shortD(day);
+    const dayLabel = during ? 'วันนี้' : before ? `วันแรก (อีก ${TBU.daysBetween(t, s)} วัน)` : shortD(day);
     const stay = state.stays.find(x => x.status !== 'option' && x.check_in && x.check_in <= day && addD(x.check_in, x.nights || 1) > day);
     const vis = (x) => !window.tbAmountHidden(x);
     const canMoney = !window.tbSplitOff() || window.tbCanSeeAllBills();
@@ -172,8 +169,7 @@
     if (banner) banner.insertAdjacentHTML('afterend', html); else c.insertAdjacentHTML('afterbegin', html);
   }
 
-  const prevRenderAll = window.renderAll;
-  window.renderAll = function () { prevRenderAll.apply(this, arguments); inject(); };
+  TB.after(inject, 40);
   window.tbSummaryInject = inject;
   // หน้าตาราง/บิลบางครั้งวาดใหม่เฉพาะหน้า (ค้นหา กรองหมวด) ไม่ผ่าน renderAll
   ['renderItinerary', 'renderExpenses'].forEach(fn => {

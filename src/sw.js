@@ -1,7 +1,7 @@
 // TripBuddy service worker: network-first สำหรับไฟล์แอป (ได้เวอร์ชันล่าสุดเสมอ) + cache สำรองเมื่อออฟไลน์
 // ไม่แคช API ของ Supabase / ข้อมูลผู้ใช้ / รูปที่ signed URL
 const CACHE = 'tripbuddy-shell-v53';
-const SHELL = ['./', './app.js', './tb-core.js', './tb-account.js', './tb-trip.js', './tb-stays.js', './tb-theme.js', './tb-summary.js', './tb-theme-boot.js', './icons.js', './styles.css', './manifest.webmanifest', './icon-any-192.png', './icon-any-512.png', './icon-maskable-512.png'];
+const SHELL = ['./', './app.js', './tb-util.js', './tb-core.js', './tb-render.js', './tb-forms.js', './tb-api.js', './tb-account.js', './tb-overview.js', './tb-itinerary.js', './tb-extras.js', './tb-stays.js', './tb-theme.js', './tb-summary.js', './tb-theme-boot.js', './icons.js', './styles.css', './manifest.webmanifest', './icon-any-192.png', './icon-any-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()).catch(() => self.skipWaiting()));

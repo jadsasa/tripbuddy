@@ -16,10 +16,8 @@
   const AMEN = { parking: '🅿️ ที่จอดรถ', breakfast: '☕ อาหารเช้า', wifi: '📶 Wi-Fi', hotwater: '🚿 น้ำอุ่น', aircon: '❄️ แอร์', blanket: '🛌 ผ้าห่มหนา', pets: '🐶 พาสัตว์ได้' };
   const IN_TIMES = ['12:00', '13:00', '14:00', '15:00'];
   const OUT_TIMES = ['10:00', '11:00', '12:00'];
-  const viewer = () => state.myRole === 'viewer';
-  const pad = (n) => String(n).padStart(2, '0');
-  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+  const { pad, addDays, isViewer: viewer } = TBU;
+  const iso = TBU.localDate;
   const short = (s) => { try { return new Date(s + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); } catch (_) { return s; } };
   const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
   const lsGet = (k) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (_) { return null; } };
@@ -251,16 +249,7 @@
       </div>`;
   }
 
-  const prevRenderAll = window.renderAll;
-  window.renderAll = function () {
-    prevRenderAll();
-    if (state.activeTab === 'stays' && isLoggedIn() && currentTrip()) {
-      const c = $('#tab-content');
-      const banner = c.querySelector('.off-banner, .viewer-banner');
-      renderStays(c);
-      if (banner) c.prepend(banner);
-    }
-  };
+  TB.page('stays', (c) => renderStays(c));
 
   // ---------- ฟอร์มที่พัก (แตะเลือกเป็นหลัก) ----------
   function chips(name, items, cur, multi) {
@@ -525,7 +514,7 @@
 // ===================== ลดความซ้ำซ้อน — แชร์เมนูเดียว, ปิดเข้าร่วมด้วยรหัส, รวมเมนูทริป, ปุ่มเพิ่มรายจ่ายลอย (มือถือ), ส่งออกเมนูเดียว, ย้ายประวัติออกจากแถบล่าง, ไอเดียโหวตได้, ประเภท "ที่พัก" ในตารางเที่ยวพาไปเมนูที่พัก, ชื่อผู้บันทึกจากบัญชี =====================
 (function () {
   if (state.publicView) return;
-  const viewer = () => state.myRole === 'viewer';
+  const viewer = TBU.isViewer;
 
   // ลิงก์เก่าแบบ ?trip=CODE ไม่ทำงานแล้ว: ลบออกจากแถบที่อยู่
   try { const p = new URLSearchParams(location.search); if (p.has('trip')) { p.delete('trip'); history.replaceState({}, '', location.pathname + (p.toString() ? '?' + p : '')); } } catch (_) { /* ignore */ }
@@ -751,10 +740,8 @@
     if (act) act[1](); else openAddChooser();
   };
 
-  const prevRenderAll = window.renderAll;
-  window.renderAll = function () {
-    if (state.activeTab === 'history' && !currentTrip()) state.activeTab = 'overview';
-    prevRenderAll();
+  TB.before(() => { if (state.activeTab === 'history' && !currentTrip()) state.activeTab = 'overview'; });
+  TB.after(function fabAndDecor() {
     if (!document.body.contains(fab)) document.body.appendChild(fab);
     const act = FAB_ACT[state.activeTab];
     fab.title = act ? act[0] : 'เพิ่ม…'; fab.setAttribute('aria-label', fab.title);
@@ -764,7 +751,7 @@
     if (state.activeTab === 'itinerary') decorateIdeas();
     // หน้าภาพรวม: ปุ่ม "+ เพิ่มสมาชิก" ซ้ำกับแชร์/หน้าสมาชิก
     if (state.activeTab === 'overview') c.querySelectorAll('.ov-hero [onclick*="openMemberModal"]').forEach(b => b.remove());
-  };
+  }, 20);
 
   // ข้อความ error
   const prevErr = window.authErrorText;

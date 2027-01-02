@@ -165,9 +165,7 @@
   `;
   document.head.appendChild(style);
 
-  const origRenderAll = renderAll;
-  window.renderAll = function () {
-    origRenderAll();
+  TB.after(function viewerBanner() {
     document.body.classList.toggle('is-viewer', isViewer());
     if (isViewer()) {
       const c = $('#tab-content');
@@ -175,7 +173,7 @@
         c.insertAdjacentHTML('afterbegin', '<div class="card glass-soft viewer-banner">คุณเป็น <strong>ผู้ดูอย่างเดียว</strong> ในทริปนี้ ดูข้อมูลได้แต่แก้ไขหรือเพิ่มรายการไม่ได้</div>');
       }
     }
-  };
+  }, 10);
 
   function guard(name) {
     const o = window[name];
