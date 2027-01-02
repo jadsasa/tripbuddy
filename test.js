@@ -49,7 +49,7 @@ async function scenario(name, cfg, fn) {
   w.fetch = cfg.fetch || (async()=>({ok:false}));
   w.supabase = { createClient: () => client };
   w.eval(fs.readFileSync('icons.js','utf8'));
-  for (const f of ['tb-theme-boot.js','tb-core.js','tb-account.js','tb-trip.js','tb-stays.js','tb-theme.js']) { const s = w.document.createElement('script'); s.textContent = fs.readFileSync(f,'utf8'); w.document.head.appendChild(s); }
+  for (const f of ['tb-theme-boot.js','tb-core.js','tb-account.js','tb-trip.js','tb-stays.js','tb-theme.js','tb-summary.js']) { const s = w.document.createElement('script'); s.textContent = fs.readFileSync(f,'utf8'); w.document.head.appendChild(s); }
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   await sleep(250);
   let out;
@@ -879,5 +879,16 @@ const base = (role) => ({ user: me, tables: { profiles:[{ id:'U1', username:'a',
     r.saved = up && { price: up.payload.price, rooms: up.payload.rooms.map(x => x.price) };
     await sleep(100); r.chip = [...d.querySelectorAll('#tab-content .st-card')][0]?.querySelector('.st-chips')?.textContent.replace(/\s+/g, ' ').slice(0, 80);
     return r;
+  });
+  await scenario('SM1 summary cards', v11(), async (w, calls) => {
+    const d = w.document; await sleep(600); w.TripApp.closeModal(); const r = {};
+    for (const t of ['itinerary', 'stays', 'expenses']) { w.TripApp.setTab(t); await sleep(40); const c = d.querySelector('#tab-content .sm-card'); r[t] = c ? c.querySelector('.sm-line').textContent.trim().slice(0, 70) : null; }
+    w.TripApp.setExpenseSearch && w.TripApp.setExpenseSearch('x'); await sleep(40); r.afterSearch = !!d.querySelector('#tab-content .sm-card');
+    w.TripApp.toggleSummary('expenses'); r.closed = !d.querySelector('.sm-card').classList.contains('open');
+    return r;
+  });
+  await scenario('SM2 summary split off, not owner', (() => { const c = v11(); c.tables.trip_trips = [{ ...c.tables.trip_trips[0], created_by: 'U9', split_enabled: false }]; return c; })(), async (w) => {
+    const d = w.document; await sleep(600); w.TripApp.closeModal(); w.TripApp.setTab('expenses'); await sleep(40);
+    const c = d.querySelector('#tab-content .sm-card'); return { line: c && c.querySelector('.sm-line').textContent.trim(), hasBaht: c ? /ใช้จ่ายทั้งทริป/.test(c.textContent) : null, box: c && c.querySelector('.sm-box')?.textContent.trim() };
   });
 })();

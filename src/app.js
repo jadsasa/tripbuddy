@@ -1,8 +1,8 @@
 // TripBuddy loader: โหลดสคริปต์ทีละส่วนตามลำดับก่อน DOMContentLoaded + ลงทะเบียน Service Worker (PWA)
 (function () {
-  var parts = ['tb-core.js', 'tb-account.js', 'tb-trip.js', 'tb-stays.js', 'tb-theme.js'];
+  var parts = ['tb-core.js', 'tb-account.js', 'tb-trip.js', 'tb-stays.js', 'tb-theme.js', 'tb-summary.js'];
   for (var i = 0; i < parts.length; i++) {
-    document.write('<script src="./' + parts[i] + '?v=20270101a"><' + '/script>');
+    document.write('<script src="./' + parts[i] + '?v=20270102a"><' + '/script>');
   }
 
   try {
